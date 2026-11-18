@@ -88,7 +88,7 @@ for item in files:
     destination = metadata(home / item["target"])
     owned = bool(active_context["homeFiles"] and destination.get("type") == "symlink" and destination.get("target") == str(Path(active_context["homeFiles"]) / item["target"]))
     hm.append({**item, "destination": destination, "ownedByActiveGeneration": owned})
-preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".codex/config.toml", ".local/bin/agentic-plan"]]
+preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan"]]
 special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
 special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
 special += [metadata("/etc/" + item["relative"] + ".before-nix-darwin") for item in etc]

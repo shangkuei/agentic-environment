@@ -16,7 +16,7 @@
   environment.systemPath = lib.mkAfter [ "/opt/homebrew/bin" "$HOME/.local/bin" ];
   # /etc/zprofile precedes the current user's PATH-resetting ~/.zshrc. A login
   # hook runs later and only appends missing managed paths, preserving user rc.
-  environment.etc."zlogin".source = ../config/shell/login-path.zsh;
+  environment.etc."zlogin".text = builtins.readFile ../config/shell/login-path.zsh;
   # Add only explicitly chosen values after recording current ownership.
   system.defaults = host.desktopDefaults;
 }
