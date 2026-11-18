@@ -1,0 +1,40 @@
+{
+  "herdr": {
+    "version": "0.9.5",
+    "source": "https://herdr.dev/latest.json",
+    "assets": {
+      "aarch64-darwin": {
+        "url": "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-aarch64",
+        "sha256": "fb77c2232a05a8035421382c894392f4174e4e38a18e48af3dd0290157c3a7e2"
+      },
+      "x86_64-darwin": {
+        "url": "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-x86_64",
+        "sha256": "5fb0a908ec7f6745e3e245738b06bfad56c46391c391ab3c0955fbead01f1369"
+      }
+    }
+  },
+  "nix-installer": {
+    "version": "2.35.4",
+    "source": "https://api.github.com/repos/NixOS/nix-installer/releases/tags/2.35.4",
+    "assets": {
+      "aarch64-darwin": {
+        "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-aarch64-darwin",
+        "sha256": "42cb8b257ace0bce5a5ee0d5bc36af47a6887004c00e8801940112c6e37beca3"
+      }
+    }
+  },
+  "nix-inputs": {
+    "nixpkgs": {
+      "release": "nixpkgs-26.05-darwin",
+      "rev": "f4244ef33645badc8157562b5e80748929b396c2"
+    },
+    "nix-darwin": {
+      "release": "nix-darwin-26.05",
+      "rev": "d31953cf55f9027a56e9be938daf5db8c5655663"
+    },
+    "home-manager": {
+      "release": "release-26.05",
+      "rev": "5643e73425b85ac359ba2aaf83deae8ce1cd7968"
+    }
+  }
+}

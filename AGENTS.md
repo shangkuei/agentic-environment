@@ -1,0 +1,11 @@
+# Agent instructions
+
+## Communication
+
+Write repository documentation in English. Use Traditional Chinese for user-facing summaries and interview questions.
+
+## Context and ownership
+
+Before environment design or implementation, read the sibling context repository's [README](../agentic-environment-context/README.md), [context](../agentic-environment-context/docs/context.md), and [roadmap](../agentic-environment-context/docs/roadmap.md). Consult its [current state](../agentic-environment-context/docs/current-state.md), [hardware inventory](../agentic-environment-context/docs/hardware.md), and [glossary](../agentic-environment-context/GLOSSARY.md) for relevant facts and terminology.
+
+Keep executable environment configuration, setup and deployment automation, and runnable checks in this repository. Git in the context repository owns approved specifications, decisions, versioned context, verification criteria, and evidence. The planning database is the target authority for dynamic plans, tasks, assignments, dependencies, and progress; use the currently configured tracker until the operational migration is defined. Read the active [shared-planning amendment](../agentic-environment-context/.scratch/shared-planning/spec.md) before work that depends on planning authority or delivery priority.

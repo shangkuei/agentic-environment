@@ -1,0 +1,13 @@
+# New named validation sessions only; does not replace ~/.config/herdr/config.toml.
+onboarding = false
+[terminal]
+default_shell = "/bin/zsh"
+shell_mode = "non_login"
+[update]
+channel = "stable"
+version_check = false
+manifest_check = false
+[ui]
+window_title = "Agentic Environment Validation: {workspace}"
+[ui.sound]
+enabled = false
