@@ -1,6 +1,6 @@
-# Reviewed first laptop activation
+# Reviewed laptop activation procedure
 
-Build first, then review the exact built closure from a clean source revision. This is the first nix-darwin/Home Manager activation; it has not run. The final immutable closure/revision and lock identity live in the generated review receipt and the context evidence, avoiding a source revision that refers to itself.
+Build first, then review the exact built closure from a clean source revision. The original generation-one activation below is historical and has now passed. The next activation is the [PATH compatibility upgrade](shell-path-compatibility.md), bound to the exact current generation-one closure and a new clean build; do not reuse its stale first-run receipt. The final immutable closure/revision and lock identity live in the generated review receipt and the context evidence, avoiding a source revision that refers to itself.
 
 ## Reviewed effects
 
@@ -15,9 +15,9 @@ Build first, then review the exact built closure from a clean source revision. T
 
 ## What the review can prove
 
-`python3 scripts/review-nix-activation.py laptop` compares evaluated `system.outPath` with `result-laptop`, inventories generated destinations without printing global config contents, records source/lock/activation hashes, and writes an ignored `.runs/*-activation-review/review.json`. Its `--verify-receipt` mode rejects a dirty checkout, any compared provenance/destination change, unknown `/etc` collisions, or pre-existing Home Manager targets. Preserve the same clean checkout until activation. Stop and review again if another process changes those paths.
+`python3 scripts/review-nix-activation.py laptop` compares evaluated `system.outPath` with `result-laptop`, inventories generated destinations without printing global config contents, records source/lock/activation hashes, and writes an ignored `.runs/*-activation-review/review.json`. Its `--verify-receipt` mode rejects a dirty checkout, any compared provenance/destination change, unknown `/etc` collisions, or Home Manager destinations that are neither absent nor proven symlinks into the active system closure's Home Manager generation. The upgrade receipt also binds that exact previous active closure/revision. Preserve the same clean checkout until activation. Stop and review again if another process changes those paths.
 
-The current user's access to `/etc/synthetic.conf` is restricted: metadata can be reviewed, but its contents/run-entry count remain **UNVERIFIED** until administrator execution. The generated activation performs its own checks and may need a reboot if APFS cannot create `/run`. Do not change permissions or security settings merely to quiet a preflight warning. Nix daemon `trusted: false` is not an activation blocker.
+Before generation-one activation, `/etc/synthetic.conf` was administrator-only and its run-entry count was **UNVERIFIED**. Post-activation verification now observes exactly `run → private/var/run`; the next receipt records its current readable metadata/content hash. The generated activation performs its own checks and may need a reboot if APFS cannot create `/run`. Do not change permissions or security settings merely to quiet a preflight warning. Nix daemon `trusted: false` is not an activation blocker.
 
 The pinned `darwin-rebuild check` is **not a safe non-mutating preflight**. Its exported check flag is cleared by the activation's `env -i` shebang; it also has effects before that gate and does not cover the later `/etc` check. `--dry-run` is only a build flag here. No root check was executed. The context repository has the harmless reproduction and exact source observations in [the safety receipt](../../agentic-environment-context/.scratch/macos-environment-baseline/evidence/2026-11-19-nix-check-safety.json).
 
@@ -37,6 +37,6 @@ subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
 PY
 ```
 
-If activation fails after setting the generation, retain its output and inspect the specific failure before retrying. Do not substitute a rebuild from newer source or bypass an unknown-file guard. This procedure is deliberately bound to the first reviewed destination state, so a successful activation will invalidate that state for subsequent use.
+If activation fails after setting the generation, retain its output and inspect the specific failure before retrying. Do not substitute a rebuild from newer source or bypass an unknown-file guard. This procedure is deliberately bound to the reviewed destination and previous active-system state, so a successful activation invalidates that receipt for subsequent use.
 
-After success, run `python3 scripts/check-mac.py`, verify the daemon still reports installer-owned Nix 2.35.4, inspect the managed package/config links and new shell path, then validate the separate Ghostty/Herdr GUI session and representative workflow. Mac Studio observation/reproduction and default-config cutover remain separate acceptance gates.
+After success, run `python3 scripts/check-shell-path.py` once and `python3 scripts/check-mac.py`, verify the daemon still reports installer-owned Nix 2.35.4, inspect the managed package/config links and new shell path, then validate the separate Ghostty/Herdr GUI session and representative workflow. Mac Studio observation/reproduction and default-config cutover remain separate acceptance gates.

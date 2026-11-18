@@ -1,4 +1,4 @@
-{ host, self, ... }:
+{ host, self, lib, ... }:
 {
   nixpkgs.hostPlatform = host.system;
   system.primaryUser = host.username;
@@ -11,6 +11,12 @@
   nix.enable = false;
   users.users.${host.username}.home = host.homeDirectory;
   environment.variables.AGENTIC_ENVIRONMENT_HOST = host.inventoryId;
+  # Keep existing Homebrew/CLI bootstrap tools reachable in noninteractive login
+  # shells, after managed/system commands. Their owners remain unchanged.
+  environment.systemPath = lib.mkAfter [ "/opt/homebrew/bin" "$HOME/.local/bin" ];
+  # /etc/zprofile precedes the current user's PATH-resetting ~/.zshrc. A login
+  # hook runs later and only appends missing managed paths, preserving user rc.
+  environment.etc."zlogin".source = ../config/shell/login-path.zsh;
   # Add only explicitly chosen values after recording current ownership.
   system.defaults = host.desktopDefaults;
 }

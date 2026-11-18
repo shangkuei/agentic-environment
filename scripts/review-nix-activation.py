@@ -52,6 +52,21 @@ completed = subprocess.run(prefix + ["eval", "--json", "--file", str(ROOT / "hos
 if completed.returncode: raise SystemExit(completed.stderr.strip())
 config["desktopDefaults"] = json.loads(completed.stdout)
 home = Path(config["homeDirectory"])
+# Upgrade ownership must be proven from the currently active closure's generated
+# HM wrapper/generation, not from an arbitrary identical file or store symlink.
+active_context = {"closure": None, "configurationRevision": None, "homeFiles": None}
+active_link = Path("/run/current-system")
+if active_link.is_symlink():
+    active_closure = active_link.resolve(strict=True)
+    active_context["closure"] = str(active_closure)
+    active_context["configurationRevision"] = json.loads((active_closure / "darwin-version.json").read_text()).get("configurationRevision")
+    wrapper = re.search(r"(/nix/store/[^\s]+-activation-" + re.escape(config["primaryUser"]) + r")", (active_closure / "activate").read_text())
+    if wrapper:
+        generation = re.search(r"exec (/nix/store/[^\s]+-home-manager-generation)/activate", Path(wrapper.group(1)).read_text())
+        if generation:
+            active_files = (Path(generation.group(1)) / "home-files").resolve(strict=True)
+            if str(active_files).startswith("/nix/store/") and active_files.name.endswith("-home-manager-files"):
+                active_context["homeFiles"] = str(active_files)
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
 known = {}
@@ -68,7 +83,11 @@ for item in sorted((closure / "etc").rglob("*")):
     target = metadata(item)
     recognized = not current["exists"] or current.get("target") == "/etc/static/" + relative or current.get("sha256") in known.get(relative, [])
     etc.append({"relative": relative, "generated": target, "current": current, "recognizedByGeneratedGuard": recognized})
-hm = [{**item, "destination": metadata(home / item["target"])} for item in files]
+hm = []
+for item in files:
+    destination = metadata(home / item["target"])
+    owned = bool(active_context["homeFiles"] and destination.get("type") == "symlink" and destination.get("target") == str(Path(active_context["homeFiles"]) / item["target"]))
+    hm.append({**item, "destination": destination, "ownedByActiveGeneration": owned})
 preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".codex/config.toml", ".local/bin/agentic-plan"]]
 special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
 special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
@@ -97,24 +116,24 @@ run = ROOT / ".runs" / (now.strftime("%Y%m%dT%H%M%SZ") + "-activation-review")
 
 report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable": str(Path("/nix/var/nix/profiles/default/bin").resolve(strict=True) / "nix-env"), "closure": str(closure), "derivation": evaluate(".system.drvPath"), "lockSha256": hashlib.sha256((ROOT / "flake.lock").read_bytes()).hexdigest(),
           "gitRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "gitDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
-          "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
+          "activeSystemContext": active_context, "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
           "sshHostKeyMetadata": ssh_keys, "preservedPaths": preserved, "protectedPathTakeoverAbsent": protected_clear, "specialDestinations": special, "precheckFlags": read_flags,
           "desktopDefaultsWriteCommands": re.findall(r"^.*\bdefaults (?:write|delete)\b.*$", activate, re.M),
           "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
           "safeActivationDryRun": False, "safeCheckEvidence": "../agentic-environment-context/.scratch/macos-environment-baseline/evidence/2026-11-19-nix-check-safety.json",
-          "scope": "Read-only generated effects/destination inventory; root activation and full Mac acceptance remain unrun"}
+          "scope": "Read-only generated effects/destination inventory; reviewed target activation and full Mac acceptance remain pending"}
 if args.verify_receipt:
     expected = json.loads(args.verify_receipt.read_text())
     if expected["gitDirty"] or report["gitDirty"]:
         raise SystemExit("Activation requires the reviewed clean source revision")
-    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons"]
+    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "activeSystemContext", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons"]
     changed = [key for key in compared if report[key] != expected[key]]
     if changed: raise SystemExit("Review drift; do not activate: " + ", ".join(changed))
-    if any(not item["recognizedByGeneratedGuard"] for item in etc) or any(item["destination"]["exists"] for item in hm) or not protected_clear:
+    if any(not item["recognizedByGeneratedGuard"] for item in etc) or any(item["destination"]["exists"] and not item["ownedByActiveGeneration"] for item in hm) or not protected_clear:
         raise SystemExit("Destination collision; do not activate")
     print(json.dumps({"verifiedReceipt": str(args.verify_receipt), "gitRevision": report["gitRevision"], "closure": str(closure), "destinationDrift": False}))
     raise SystemExit(0)
 run.mkdir(parents=True)
 (run / "review.json").write_text(json.dumps(report, indent=2) + "\n")
 (ROOT / ".runs/nix-activation-review-latest").write_text(str(run / "review.json") + "\n")
-print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))
+print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))

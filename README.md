@@ -6,7 +6,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 This repository now contains pinned nix-darwin/Home Manager source, laptop and intended Mac Studio profiles, a checksum-verified Herdr TUI bootstrap, new separate-launch Ghostty/Herdr configuration, and an isolated representative Codex task. Mac work proceeds in parallel with the Sites planning service.
 
-The user-level Herdr/Ghostty slice has started. Nix 2.35.4 and its daemon were directly verified after administrator installation; a real lock file and laptop system build now pass. Reviewed privileged activation, desktop/system preference selection, GUI confirmation, and second-Mac reproduction remain pending. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
+The user-level Herdr/Ghostty slice has started. Nix 2.35.4 and its daemon were directly verified after administrator installation; a real lock file and laptop system build now pass. The owner activated generation 1; system/config/package checks passed. A login-shell PATH compatibility regression is now addressed in a prepared follow-up build; its activation and actual-shell verification remain pending, along with desktop/system preference selection, GUI confirmation and second-Mac reproduction. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
 
 ## Run the prepared workflow
 
@@ -30,7 +30,7 @@ A fresh isolated Git fixture is copied from `fixtures/title-normalization`. Insi
 
 ## Nix bootstrap and activation
 
-Nix is already installed and verified on this laptop; do not rerun the installer. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
+Nix is installed and generation 1 is active on this laptop; do not rerun the installer or the historical first-activation receipt. See the [shell compatibility follow-up](docs/shell-path-compatibility.md) before the next reviewed upgrade. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
 
 ```sh
 scripts/bootstrap-nix-macos.sh
