@@ -95,7 +95,7 @@ protected_clear = not protected_targets.intersection(item["path"] for item in pr
 now = datetime.datetime.now(datetime.timezone.utc)
 run = ROOT / ".runs" / (now.strftime("%Y%m%dT%H%M%SZ") + "-activation-review")
 
-report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable": str(Path("/nix/var/nix/profiles/default/bin/nix-env").resolve(strict=True)), "closure": str(closure), "derivation": evaluate(".system.drvPath"), "lockSha256": hashlib.sha256((ROOT / "flake.lock").read_bytes()).hexdigest(),
+report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable": str(Path("/nix/var/nix/profiles/default/bin").resolve(strict=True) / "nix-env"), "closure": str(closure), "derivation": evaluate(".system.drvPath"), "lockSha256": hashlib.sha256((ROOT / "flake.lock").read_bytes()).hexdigest(),
           "gitRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "gitDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
           "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
           "sshHostKeyMetadata": ssh_keys, "preservedPaths": preserved, "protectedPathTakeoverAbsent": protected_clear, "specialDestinations": special, "precheckFlags": read_flags,
