@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Read-only inventory of a built Mac closure and its actual destination metadata.
+
+Does not execute activate, darwin-rebuild check, a dry-run switch, sudo, or a
+Home Manager activation. Reports hashes/metadata, not global config contents.
+"""
+from pathlib import Path
+import argparse, datetime, hashlib, json, os, re, shutil, stat, subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("profile", choices=["laptop", "mac-studio"], nargs="?", default="laptop")
+parser.add_argument("--verify-receipt", type=Path, help="Refuse source, closure or destination drift from a prior clean receipt")
+args = parser.parse_args()
+closure = (ROOT / f"result-{args.profile}").resolve(strict=True)
+if not str(closure).startswith("/nix/store/"):
+    raise SystemExit("Expected a built Nix store closure")
+nix = shutil.which("nix") or "/nix/var/nix/profiles/default/bin/nix"
+prefix = [nix, "--extra-experimental-features", "nix-command flakes"]
+attribute = f".#darwinConfigurations.{args.profile}"
+def evaluate(suffix, apply=None):
+    command = prefix + ["eval", "--json", "--no-write-lock-file", attribute + suffix]
+    if apply: command += ["--apply", apply]
+    completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=60)
+    if completed.returncode:
+        raise SystemExit(completed.stderr.strip())
+    return json.loads(completed.stdout)
+def metadata(path, hash_contents=True):
+    path = Path(path)
+    try: info = path.lstat()
+    except FileNotFoundError: return {"path": str(path), "exists": False}
+    value = {"path": str(path), "exists": True, "mode": oct(stat.S_IMODE(info.st_mode)), "uid": info.st_uid, "gid": info.st_gid,
+             "type": "symlink" if path.is_symlink() else "file" if path.is_file() else "directory" if path.is_dir() else "other"}
+    if path.is_symlink(): value["target"] = os.readlink(path)
+    if path.is_file() and hash_contents:
+        try: value["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        except PermissionError:
+            value["contentReadable"] = False
+            value["size"] = info.st_size
+            value["mtimeNs"] = info.st_mtime_ns
+    return value
+def nonempty(value):
+    if isinstance(value, dict):
+        return {key: current for key, item in value.items() if (current := nonempty(item)) not in [None, {}, []]}
+    return value
+
+config = evaluate(".config", 'config: { primaryUser = config.system.primaryUser; configurationRevision = config.system.configurationRevision; nixManaged = config.nix.enable; packages = map (p: { name = p.pname or p.name; version = p.version or null; }) config.home-manager.users.${config.system.primaryUser}.home.packages; homeDirectory = config.users.users.${config.system.primaryUser}.home; }')
+evaluated_closure = evaluate(".system.outPath")
+if evaluated_closure != str(closure):
+    raise SystemExit("Built result differs from evaluated checkout; rebuild before reviewing")
+completed = subprocess.run(prefix + ["eval", "--json", "--file", str(ROOT / "hosts" / (args.profile + ".nix")), "--apply", "host: host.desktopDefaults"], cwd=ROOT, text=True, capture_output=True, timeout=60)
+if completed.returncode: raise SystemExit(completed.stderr.strip())
+config["desktopDefaults"] = json.loads(completed.stdout)
+home = Path(config["homeDirectory"])
+files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
+activate = (closure / "activate").read_text()
+known = {}
+block = re.search(r"declare -A etcSha256Hashes=\(\n(.*?)\n\)", activate, re.S)
+if block:
+    for line in block.group(1).splitlines():
+        match = re.match(r"\s*\[([^]]+)\]=(.*)$", line)
+        if match: known[match[1]] = re.findall(r"[a-f0-9]{64}", match[2])
+etc = []
+for item in sorted((closure / "etc").rglob("*")):
+    if not item.is_symlink(): continue
+    relative = str(item.relative_to(closure / "etc"))
+    current = metadata(Path("/etc") / relative)
+    target = metadata(item)
+    recognized = not current["exists"] or current.get("target") == "/etc/static/" + relative or current.get("sha256") in known.get(relative, [])
+    etc.append({"relative": relative, "generated": target, "current": current, "recognizedByGeneratedGuard": recognized})
+hm = [{**item, "destination": metadata(home / item["target"])} for item in files]
+preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".codex/config.toml", ".local/bin/agentic-plan"]]
+special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
+special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
+special += [metadata("/etc/" + item["relative"] + ".before-nix-darwin") for item in etc]
+# Private host-key contents are never read or hashed; presence/size is sufficient.
+ssh_keys = []
+for kind in ["rsa", "ecdsa", "ed25519"]:
+    path = Path("/etc/ssh/ssh_host_" + kind + "_key")
+    current = metadata(path, hash_contents=False)
+    if current["exists"]: current["size"] = path.stat().st_size
+    ssh_keys.append(current)
+read_flags = {}
+for path, marker in [("/etc/profile", "etc/profile.d/nix-daemon.sh"), ("/etc/pam.d/sudo", "sudo_local"), ("/etc/pam.d/sudo", "security.pam.enableSudoTouchIdAuth")]:
+    p = Path(path)
+    read_flags[path + ":" + marker] = p.is_file() and marker in p.read_text()
+synthetic = Path("/etc/synthetic.conf")
+try:
+    read_flags["syntheticRunEntryCount"] = sum(bool(re.match(r"^run(?:\s|$)", line)) for line in synthetic.read_text().splitlines()) if synthetic.is_file() else 0
+except PermissionError:
+    read_flags["syntheticRunEntryCount"] = "unreadable without administrator"
+launchd = [str(path.relative_to(closure / "Library/LaunchDaemons")) for path in (closure / "Library/LaunchDaemons").iterdir()] if (closure / "Library/LaunchDaemons").exists() else []
+protected_targets = {str(home / item["target"]) for item in files}
+protected_clear = not protected_targets.intersection(item["path"] for item in preserved)
+now = datetime.datetime.now(datetime.timezone.utc)
+run = ROOT / ".runs" / (now.strftime("%Y%m%dT%H%M%SZ") + "-activation-review")
+
+report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable": str(Path("/nix/var/nix/profiles/default/bin/nix-env").resolve(strict=True)), "closure": str(closure), "derivation": evaluate(".system.drvPath"), "lockSha256": hashlib.sha256((ROOT / "flake.lock").read_bytes()).hexdigest(),
+          "gitRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "gitDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
+          "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
+          "sshHostKeyMetadata": ssh_keys, "preservedPaths": preserved, "protectedPathTakeoverAbsent": protected_clear, "specialDestinations": special, "precheckFlags": read_flags,
+          "desktopDefaultsWriteCommands": re.findall(r"^.*\bdefaults (?:write|delete)\b.*$", activate, re.M),
+          "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
+          "safeActivationDryRun": False, "safeCheckEvidence": "../agentic-environment-context/.scratch/macos-environment-baseline/evidence/2026-11-19-nix-check-safety.json",
+          "scope": "Read-only generated effects/destination inventory; root activation and full Mac acceptance remain unrun"}
+if args.verify_receipt:
+    expected = json.loads(args.verify_receipt.read_text())
+    if expected["gitDirty"] or report["gitDirty"]:
+        raise SystemExit("Activation requires the reviewed clean source revision")
+    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons"]
+    changed = [key for key in compared if report[key] != expected[key]]
+    if changed: raise SystemExit("Review drift; do not activate: " + ", ".join(changed))
+    if any(not item["recognizedByGeneratedGuard"] for item in etc) or any(item["destination"]["exists"] for item in hm) or not protected_clear:
+        raise SystemExit("Destination collision; do not activate")
+    print(json.dumps({"verifiedReceipt": str(args.verify_receipt), "gitRevision": report["gitRevision"], "closure": str(closure), "destinationDrift": False}))
+    raise SystemExit(0)
+run.mkdir(parents=True)
+(run / "review.json").write_text(json.dumps(report, indent=2) + "\n")
+(ROOT / ".runs/nix-activation-review-latest").write_text(str(run / "review.json") + "\n")
+print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))

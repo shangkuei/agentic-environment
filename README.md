@@ -6,7 +6,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 This repository now contains pinned nix-darwin/Home Manager source, laptop and intended Mac Studio profiles, a checksum-verified Herdr TUI bootstrap, new separate-launch Ghostty/Herdr configuration, and an isolated representative Codex task. Mac work proceeds in parallel with the Sites planning service.
 
-The user-level Herdr/Ghostty slice has started. Nix is not installed: the Mac requires a human administrator password. Nix evaluation, lock generation, build, system activation, desktop/system preference selection, and second-Mac reproduction remain pending. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
+The user-level Herdr/Ghostty slice has started. Nix 2.35.4 and its daemon were directly verified after administrator installation; a real lock file and laptop system build now pass. Reviewed privileged activation, desktop/system preference selection, GUI confirmation, and second-Mac reproduction remain pending. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
 
 ## Run the prepared workflow
 
@@ -28,9 +28,9 @@ scripts/launch-ghostty.sh --acceptance
 
 A fresh isolated Git fixture is copied from `fixtures/title-normalization`. Inside a real Herdr pane, Codex implements the requested function, then five pre-existing checks run again. The runner records baseline/final exit codes and verifies that the test file is unchanged. It refuses direct execution outside Herdr. Each named run has one task receipt and then leaves an ordinary shell available; reopening the same completed run does not rerun the agent task.
 
-## Human administrator step
+## Nix bootstrap and activation
 
-Run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
+Nix is already installed and verified on this laptop; do not rerun the installer. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
 
 ```sh
 scripts/bootstrap-nix-macos.sh
@@ -44,11 +44,12 @@ Once that human step is complete:
 scripts/nix-build.sh laptop
 ```
 
-The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Review the build and settings before privileged activation. The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
+The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `python3 scripts/review-nix-activation.py laptop` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
 
 ## Configuration ownership
 
-- nix-darwin: Nix/system layer and explicitly chosen desktop/system values.
+- NixOS installer: installed Nix version, daemon/build users, and `/etc/nix/nix.conf`; no handover yet.
+- nix-darwin: reviewed system layer and explicitly chosen desktop/system values.
 - Home Manager: initial user packages and dedicated validation config targets.
 - Existing chezmoi/user sources: current shell, default Ghostty, Hammerspoon, Homebrew, VS Code, and agent credentials until explicit setting-by-setting handover.
 
@@ -62,4 +63,4 @@ scripts/install-planning-cli.sh "/Users/shangkuei/Documents/ChatGPT/AI Agent Wor
 
 The installer creates `~/.local/bin/agentic-plan` as a symlink to that checkout's executable `cli/plan.mjs`; it is idempotent for the same target and refuses unrelated files or links. It requires Node >=22.16, does not change PATH or shell files, and does not read or write a token. CLI service authorization stays in the macOS login Keychain, managed by the planning CLI. If `~/.local/bin` is already on PATH, the short `agentic-plan` command works directly. The optional `AGENTIC_PLAN_BIN_DIR` override supports an explicit alternate user-bin location.
 
-This source-checkout symlink is a bootstrap ownership choice. The planning repository owns application releases/updates; this repository owns installation. A future Home Manager package/command handover must explicitly retire this link after validating the managed command, while preserving Keychain credentials and the same Site origin. Avoid two competing owners for this command. Root activates the planning database as the configured tracker only after its complete hosted acceptance gate passes.
+This source-checkout symlink is a bootstrap ownership choice. The planning repository owns application releases/updates; this repository owns installation. A future Home Manager package/command handover must explicitly retire this link after validating the managed command, while preserving Keychain credentials and the same Site origin. Avoid two competing owners for this command. The Sites/D1 planning database is now the configured dynamic tracker after its hosted acceptance gate passed; Git continues to own approved specifications and evidence.

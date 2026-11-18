@@ -29,3 +29,16 @@ The Mac workstream independently read `mac-settings` at version 1/backlog/unclai
 The user-level planning command is installed through the reproducible bootstrap script. It links to the separate planning source checkout, preserves any unrelated existing destination, and uses the CLI's existing Keychain authorization without exposing its token. Operational tracker activation remains the root agent's separate acceptance decision.
 
 Installer verification passed: repeated installation retained the same symlink; a temporary unrelated destination was refused and its sentinel contents stayed unchanged. `agentic-plan --help` works from the current PATH, and the installed short command independently read the live Web-edited `planning-board` version 2 through its existing Keychain authorization. No credential value was read into output or stored in this repository.
+
+
+## Nix build and activation preparation — 2026-11-19 (Asia/Taipei)
+
+Historical November 18 entries above remain observations at their original time. After the owner performed the administrator installation, direct verification observed Nix 2.35.4, executable `/nix/store/b6ghd02qvx0q5fwib5xlk8xvfkk2aqsa-nix-2.35.4/bin/nix`, and successful explicit `store info --store daemon --json` connectivity. The daemon reported `trusted: false`, which is normal untrusted-client status, not a failure requiring security changes. Receipt: `.runs/20261118T160747Z-nix-preflight.json`.
+
+Nix generated the real `flake.lock`; SHA-256 is `b94515f9f6d6d99982e164253327c14511ab9664b03e6c81cdc7ff0e5b6fa9d2`. The first laptop build passed, then source review found that default nix-darwin management would replace the installed Nix 2.35.4 with its package Nix 2.34.9+1. The module now uses the supported `nix.enable = false` option to preserve the installer-owned daemon/version/config. That revised preliminary build also passed. Those two preliminary builds used a dirty source tree and are not evidence for the final clean revision.
+
+The final clean source build receipt and metadata-only destination inventory are generated under ignored `.runs/`, with the latest review located by `.runs/nix-activation-review-latest`. The review refuses a built result that differs from evaluated source; its verification mode refuses source, closure, lock or destination drift from a clean receipt. Record the final exact source revision/closure in the context evidence and live planning ticket after the clean build.
+
+The inventory covers 13 generated `/etc` symlink destinations and five dedicated Home Manager targets. Four existing shell framework files match the generated known-hash allowlist; the other nine `/etc` targets and all five Home Manager targets are absent. Daily Ghostty/Herdr/shell/Codex configs and the planning CLI link are excluded from managed targets. No desktop `defaults write/delete` commands are generated. See the [activation plan](nix-activation-plan.md) for the full generic system effects and the administrator-only limitations.
+
+No system or Home Manager activation, root check, GUI confirmation, or Mac Studio reproduction has run. The owner must perform the exact reviewed activation in a local graphical terminal; afterward run executable checks and observe the new GUI session before advancing acceptance.

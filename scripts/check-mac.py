@@ -21,10 +21,18 @@ checks["ghostty"] = run([str(GHOSTTY), "+version"]) if GHOSTTY.exists() else {"e
 if GHOSTTY.exists():
     checks["ghosttyConfigSyntax"] = run([str(GHOSTTY), "+validate-config", f"--config-file={CONFIG}"])
     checks["ghosttyConfigIsolation"] = {"status": "GUI_RUN_REQUIRED", "output": "Explicit-file validation uses only that file; GUI launch isolation is verified separately."}
-checks["nix"] = run([shutil.which("nix"), "--version"]) if shutil.which("nix") else {"exitCode": 127, "output": "Nix absent; multi-user administrator bootstrap pending"}
+default_nix = Path("/nix/var/nix/profiles/default/bin/nix")
+nix_binary = shutil.which("nix") or (str(default_nix) if default_nix.is_file() else None)
+checks["nix"] = run([nix_binary, "--version"]) if nix_binary else {"exitCode": 127, "output": "Nix absent; multi-user administrator bootstrap pending"}
+if nix_binary:
+    checks["nix"]["path"] = nix_binary
+    checks["nix"]["resolvedPath"] = str(Path(nix_binary).resolve())
+    checks["nixDaemon"] = run([nix_binary, "--extra-experimental-features", "nix-command flakes", "store", "info", "--store", "daemon", "--json"])
+else:
+    checks["nixDaemon"] = {"exitCode": 127, "output": "Nix absent; daemon verification unavailable"}
 checks["configurationHash"] = hashlib.sha256(CONFIG.read_bytes()).hexdigest()
 result["acceptance"] = {"twoMacReproduction": "UNRUN", "desktopSystemValues": "PENDING_SELECTION", "ghosttyHerdrCodexTask": "SEPARATE_RUN_REQUIRED"}
-supporting_pass = all(isinstance(v, str) or v.get("exitCode", 0) == 0 for k,v in checks.items() if k != "nix")
+supporting_pass = all(isinstance(v, str) or v.get("exitCode", 0) == 0 for k,v in checks.items() if k not in {"nix", "nixDaemon"})
 latest = ROOT / ".runs/latest"
 if latest.exists():
     receipt = Path(latest.read_text().strip()) / "task-result.json"
@@ -32,6 +40,6 @@ if latest.exists():
         task = json.loads(receipt.read_text())
         result["acceptance"]["ghosttyHerdrCodexTask"] = {"status": task["status"], "receipt": str(receipt), "scope": task["scope"]}
 result["checkScope"] = "BOOTSTRAP_ONLY" if args.bootstrap_only else "MAC_PREFLIGHT"
-result["overallStatus"] = "PASS" if supporting_pass and (args.bootstrap_only or checks["nix"]["exitCode"] == 0) else "INCOMPLETE"
+result["overallStatus"] = "PASS" if supporting_pass and (args.bootstrap_only or all(checks[key]["exitCode"] == 0 for key in ["nix", "nixDaemon"])) else "INCOMPLETE"
 print(json.dumps(result, indent=2))
 sys.exit(0 if result["overallStatus"] == "PASS" else 3)
