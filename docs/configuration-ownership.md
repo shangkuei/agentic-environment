@@ -10,6 +10,7 @@ This first executable slice prepares Nix management and validates the new termin
 | Herdr executable | Absent on discovery; pinned repo-local bootstrap 0.9.5 now available | Home Manager pinned binary derivation | Wrapper prefers the managed PATH executable; remove the ignored bootstrap after successful activation |
 | Nix daemon / build users | Nix absent on discovery | NixOS installer initially, then nix-darwin | Human sudo bootstrap; build and review before system activation |
 | User shell configuration | Existing sources, not migrated | Home Manager in later explicit handover | Initial module does not take over shell dotfiles |
+| Planning CLI user command | New live planning source checkout; current service auth in macOS login Keychain | Environment bootstrap symlink, later Home Manager | `scripts/install-planning-cli.sh <source-checkout>` creates only a missing/same-target link; retire it explicitly when a validated Nix package takes ownership; credentials stay with the CLI/Keychain |
 | Codex CLI/auth | Existing ChatGPT bundled CLI and user authentication | Current owner retained | Initial task validates this executable; credentials are not copied into Nix |
 | Desktop/system preferences | Desired values remain unspecified | nix-darwin | Initial `desktopDefaults` is empty; record chosen values and observed ownership before adding them |
 | Homebrew, Hammerspoon, VS Code | Existing chezmoi source categories | Per-setting follow-up | No apply, removal, or takeover in this slice |

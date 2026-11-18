@@ -19,3 +19,13 @@ The first task receipt is `.runs/20261118T042127Z/task-result.json`, completed `
 Remaining phase gates: human Nix bootstrap; true lock generation and evaluation/build; reviewed nix-darwin/Home Manager activation; explicit desktop/system settings and observed behavior; visual confirmation of GUI config loading; Mac Studio observation, reproduction, and representative workflow; eventual everyday Ghostty cutover decision after both hosts pass. No full phase completion, headless fleet acceptance, or Tailscale setup is claimed.
 
 The native computer-use denial is separate from filesystem sandboxing. Read-only Ghostty helper commands initially hit application initialization limits in the sandbox; verified command syntax and an escalated explicit-file validation succeeded. `+show-config` does not accept an arbitrary config-file option in 1.4.0, so it is not used as false evidence of GUI loading.
+
+## Independent live planning integration — 2026-11-18
+
+Fresh CLI process `--actor codex-mac-setup read planning-cli` observed version 3, status `doing`, claimant `codex-main`, last action `update`, updated at `2026-11-18T15:20:21.743Z`. A separate fresh read of `planning-board` observed the Web-edited version 2, status `doing`, actor `owner`, updated at `2026-11-18T15:21:29.522Z`. Both retained their imported Git specification references. These are actual independent-agent reads from the shared Sites/D1 service, not a local fixture or browser cache.
+
+The Mac workstream independently read `mac-settings` at version 1/backlog/unclaimed, then claimed it at version 2 as `codex-mac-setup`. Progress updates retain the original source references and keep the task unfinished. The first Mac source baseline is `58e3f9f0cb2b452e20f89f730a910def49d99827`; the Herdr task receipt and Nix/GUI/Studio gates remain as recorded above.
+
+The user-level planning command is installed through the reproducible bootstrap script. It links to the separate planning source checkout, preserves any unrelated existing destination, and uses the CLI's existing Keychain authorization without exposing its token. Operational tracker activation remains the root agent's separate acceptance decision.
+
+Installer verification passed: repeated installation retained the same symlink; a temporary unrelated destination was refused and its sentinel contents stayed unchanged. `agentic-plan --help` works from the current PATH, and the installed short command independently read the live Web-edited `planning-board` version 2 through its existing Keychain authorization. No credential value was read into output or stored in this repository.

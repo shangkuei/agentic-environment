@@ -52,4 +52,14 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - Home Manager: initial user packages and dedicated validation config targets.
 - Existing chezmoi/user sources: current shell, default Ghostty, Hammerspoon, Homebrew, VS Code, and agent credentials until explicit setting-by-setting handover.
 
-See the [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). Executable planning-tool installation belongs here once its owning planning repository publishes a usable CLI; that workstream is being handled separately.
+See the [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
+
+```sh
+scripts/install-planning-cli.sh "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"
+~/.local/bin/agentic-plan --help
+~/.local/bin/agentic-plan --actor codex-mac-setup read planning-cli
+```
+
+The installer creates `~/.local/bin/agentic-plan` as a symlink to that checkout's executable `cli/plan.mjs`; it is idempotent for the same target and refuses unrelated files or links. It requires Node >=22.16, does not change PATH or shell files, and does not read or write a token. CLI service authorization stays in the macOS login Keychain, managed by the planning CLI. If `~/.local/bin` is already on PATH, the short `agentic-plan` command works directly. The optional `AGENTIC_PLAN_BIN_DIR` override supports an explicit alternate user-bin location.
+
+This source-checkout symlink is a bootstrap ownership choice. The planning repository owns application releases/updates; this repository owns installation. A future Home Manager package/command handover must explicitly retire this link after validating the managed command, while preserving Keychain credentials and the same Site origin. Avoid two competing owners for this command. Root activates the planning database as the configured tracker only after its complete hosted acceptance gate passes.
