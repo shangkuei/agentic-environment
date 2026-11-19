@@ -1,6 +1,6 @@
 # Reviewed laptop activation procedure
 
-Build first, then review the exact built closure from a clean source revision. The original generation-one activation below is historical and has now passed. The next activation is the [PATH compatibility upgrade](shell-path-compatibility.md), bound to the exact current generation-one closure and a new clean build; do not reuse its stale first-run receipt. The final immutable closure/revision and lock identity live in the generated review receipt and the context evidence, avoiding a source revision that refers to itself.
+Build first, then review the exact built closure from a clean source revision. The original generation-one activation below is historical and has now passed. The PATH upgrade at `990b9f9…` has also been applied and directly verified. Its first actual interactive check exposed a zsh4humans policy boundary, now repaired in the [existing shell owner](shell-path-compatibility.md). Both stored activation inventories are historical and must not be rerun. Future configuration changes require a new exact build/review against the then-active system. The final immutable closure/revision and lock identity live in the generated review receipt and the context evidence, avoiding a source revision that refers to itself.
 
 ## Reviewed effects
 
@@ -23,7 +23,7 @@ The pinned `darwin-rebuild check` is **not a safe non-mutating preflight**. Its 
 
 ## Owner terminal procedure
 
-The owner must run this in a local graphical terminal because `sudo` requires their password. First inspect the final review receipt and its exact `gitRevision`, `closure` and destination inventory. Then, from this checkout, run the following. It verifies drift before invoking sudo and uses the exact reviewed Nix executable and store closure, reproducing the profile-set/activate sequence from the pinned `darwin-rebuild switch` without rebuilding moving source. No password is captured or stored by Python.
+For a future reviewed system change requiring sudo, the owner can use their local terminal, including the integrated ChatGPT terminal. An external terminal is not a prerequisite. The owner has reported the current shell check passing there; no new activation is requested now. First inspect the final review receipt and its exact `gitRevision`, `closure` and destination inventory. Then, from this checkout, run the following. It verifies drift before invoking sudo and uses the exact reviewed Nix executable and store closure, reproducing the profile-set/activate sequence from the pinned `darwin-rebuild switch` without rebuilding moving source. No password is captured or stored by Python.
 
 ```sh
 ACTIVATION_REVIEW=$(cat .runs/nix-activation-review-latest)
