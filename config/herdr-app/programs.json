@@ -1,0 +1,10 @@
+{
+  "programs": {
+    "codex": {
+      "run": [
+        "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+        "--no-daemon"
+      ]
+    }
+  }
+}
