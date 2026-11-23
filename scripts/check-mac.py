@@ -31,7 +31,7 @@ if nix_binary:
 else:
     checks["nixDaemon"] = {"exitCode": 127, "output": "Nix absent; daemon verification unavailable"}
 checks["configurationHash"] = hashlib.sha256(CONFIG.read_bytes()).hexdigest()
-result["acceptance"] = {"twoMacReproduction": "UNRUN", "desktopSystemValues": "PENDING_SELECTION", "ghosttyHerdrCodexTask": "SEPARATE_RUN_REQUIRED"}
+result["acceptance"] = {"twoMacReproduction": "UNRUN", "desktopSystemValues": "RUN_CHECK_DESKTOP_FOR_TYPED_VALUES", "ghosttyHerdrCodexTask": "SEPARATE_RUN_REQUIRED"}
 supporting_pass = all(isinstance(v, str) or v.get("exitCode", 0) == 0 for k,v in checks.items() if k not in {"nix", "nixDaemon"})
 latest = ROOT / ".runs/latest"
 if latest.exists():

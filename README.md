@@ -6,7 +6,9 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 This repository now contains pinned nix-darwin/Home Manager source, laptop and intended Mac Studio profiles, a checksum-verified Herdr TUI bootstrap, new separate-launch Ghostty/Herdr configuration, and an isolated representative Codex task. Mac work proceeds in parallel with the Sites planning service.
 
-The user-level Herdr/Ghostty slice has started. Nix 2.35.4 and its daemon were directly verified after administrator installation; a real lock file and laptop system build now pass. The owner activated the pinned laptop system and PATH follow-up at Nix revision `990b9f9…`; bounded system/config/package checks passed. A minimal chezmoi-owned PATH extension then fixed the actual zsh4humans startup boundary. Actual login and controlled non-login interactive checks pass, preserving existing tool precedence. The owner selected current desktop habits; a typed, allowlisted baseline is now prepared for exact build/review and activation. GUI confirmation, Mac Studio reproduction and the reviewed source history remain separate records. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
+The laptop now runs reviewed Nix configuration `2bb7097d0c29ef83c715a178d67025f0838cedc2`. Installer-owned Nix 2.35.4 and its daemon, system/Home Manager links, actual shell commands and all fifteen selected typed desktop values pass post-activation checks. The owner confirmed that desktop behavior preserves their habits. The existing chezmoi shell owner preserves tool precedence and explicitly disables automatic tmux startup; manual tmux and existing sessions remain available.
+
+A foreground Ghostty workbench using the separate versioned profiles reached a real ordinary managed-Herdr zsh pane without TMUX. One fresh Codex task in that same pane passed the five protected tests and returned to the same shell. The owner visually accepted that uniquely titled workbench as Herdr without tmux. This closes the tested laptop setup subset; Mac Studio observation/reproduction, eventual daily-config handover and full two-Mac phase acceptance remain separate. Later launcher/documentation commits do not change the active Nix revision.
 
 ## Run the prepared workflow
 
@@ -18,7 +20,7 @@ python3 scripts/check-mac.py --bootstrap-only
 scripts/launch-ghostty.sh
 ```
 
-The launcher opens a separate Ghostty process with default config loading disabled, using the new versioned profile and a fresh named Herdr session. It does not replace the chezmoi-owned daily Ghostty config. Herdr runtime copies and receipts live in ignored `.runs/`; bootstrap binaries live in ignored `.bootstrap/`. The wrapper prefers an eventual managed `herdr` on PATH and otherwise uses the pinned bootstrap binary.
+The launcher opens a separate foreground Ghostty process with default config loading disabled, per-run titled copies of the versioned profiles and a fresh named Herdr session. It returns `WORKBENCH_READY` only after observing its owned entry, matching Herdr executable, session and an ordinary zsh pane with real TTYs and no TMUX. `open` exit 0 alone is not success. Unsupported background startup is refused; a readiness timeout preserves its run receipt for diagnosis. It does not replace the chezmoi-owned daily Ghostty config. Herdr runtime copies and receipts live in ignored `.runs/`; bootstrap binaries live in ignored `.bootstrap/`. The wrapper prefers an eventual managed `herdr` on PATH and otherwise uses the pinned bootstrap binary.
 
 For the representative real-agent task:
 
@@ -26,11 +28,11 @@ For the representative real-agent task:
 scripts/launch-ghostty.sh --acceptance
 ```
 
-A fresh isolated Git fixture is copied from `fixtures/title-normalization`. Inside a real Herdr pane, Codex implements the requested function, then five pre-existing checks run again. The runner records baseline/final exit codes and verifies that the test file is unchanged. It refuses direct execution outside Herdr. Each named run has one task receipt and then leaves an ordinary shell available; reopening the same completed run does not rerun the agent task.
+A fresh isolated Git fixture is copied from `fixtures/title-normalization`. Inside a real Herdr pane, Codex implements the requested function, then five pre-existing checks run again. The runner records baseline/final exit codes and verifies that the test file is unchanged. It refuses direct execution outside Herdr. The `--acceptance` option first proves ordinary-pane readiness, then submits the task and reports `TASK_SUBMITTED`; completion is recorded separately in `task-result.json`. It does not replace the default shell with an acceptance wrapper. Each run has one task receipt and leaves its ordinary shell available. Human visual acceptance is a separate observation.
 
 ## Nix bootstrap and activation
 
-Nix revision `990b9f9…` is active on this laptop; both administrator activations and the targeted user-shell repair have completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
+Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
 
 ```sh
 scripts/bootstrap-nix-macos.sh

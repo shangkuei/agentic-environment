@@ -1,6 +1,6 @@
 # Shell PATH compatibility during staged migration
 
-The active Nix configuration is `990b9f9de676e9e0c911ecde6a0852fff3e9e035`. The owner's original shell sources remain owned by chezmoi/zsh4humans. Both actual login-shell modes and a controlled-initial-PATH non-login interactive shell now pass after a narrow fix in that existing owner. Documentation-only revisions after this checkpoint do not change the active Nix revision.
+The PATH change was activated at `990b9f9de676e9e0c911ecde6a0852fff3e9e035`; the later current-habits desktop activation now runs `2bb7097d0c29ef83c715a178d67025f0838cedc2` with that same shell bridge. The owner's original shell sources remain owned by chezmoi/zsh4humans. Both actual login-shell modes and a controlled-initial-PATH non-login interactive shell now pass after a narrow fix in that existing owner. Documentation-only revisions after this checkpoint do not change the active Nix revision.
 
 ## Diagnosis and failed scope assumptions
 
