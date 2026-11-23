@@ -12,7 +12,7 @@
       "run": [
         "/bin/sh",
         "-c",
-        "command -v claude >/dev/null 2>&1 || { printf '%s\\n' 'Claude Code is not installed.' >&2; exit 127; }\nprintf '%s' 'Claude cloud task (empty to cancel): '\nIFS= read -r task || exit 0\ncase \"$task\" in *[![:space:]]*) ;; *) printf '%s\\n' 'Cancelled.'; exit 0;; esac\nexec claude --cloud \"$task\""
+        "command -v claude >/dev/null 2>&1 || { printf '%s\\n' 'Claude Code is not installed.' >&2; exit 127; }\ncommand -v git >/dev/null 2>&1 || { printf '%s\\n' 'Git is not installed.' >&2; exit 127; }\nprintf 'Repository folder [%s] (Enter to use current): ' \"$PWD\"\nIFS= read -r repo || exit 0\n[ -n \"$repo\" ] || repo=$PWD\ncase \"$repo\" in \"~\") repo=$HOME ;; \"~/\"*) repo=\"$HOME/${repo#\\~/}\" ;; esac\nrepo_root=$(git -C \"$repo\" rev-parse --show-toplevel 2>/dev/null) || { printf '%s\\n' 'Choose an existing Git working tree.' >&2; exit 1; }\ncd \"$repo_root\" || exit 1\nprintf 'Repository: %s\\n' \"$PWD\"\nprintf '%s' 'Claude cloud task (empty to cancel): '\nIFS= read -r task || exit 0\ncase \"$task\" in *[![:space:]]*) ;; *) printf '%s\\n' 'Cancelled.'; exit 0;; esac\nexec claude --cloud \"$task\""
       ],
       "tint": false,
       "tile": "#1c1d21",
