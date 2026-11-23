@@ -5,6 +5,22 @@
         "/opt/homebrew/bin/codex",
         "--no-daemon"
       ]
+    },
+    "claude-cloud": {
+      "name": "claude cloud",
+      "icon": "icons/claude.svg",
+      "run": [
+        "claude",
+        "--cloud"
+      ]
+    },
+    "codex-cloud": {
+      "name": "codex cloud",
+      "icon": "icons/codex.svg",
+      "run": [
+        "/opt/homebrew/bin/codex",
+        "cloud"
+      ]
     }
   }
 }
