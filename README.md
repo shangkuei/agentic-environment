@@ -2,6 +2,10 @@
 
 Executable configuration, bootstrap procedures, and checks for the personal agentic environment. Approved intent and acceptance criteria live in the sibling [context repository](../agentic-environment-context/README.md); the active planning tracker owns dynamic progress.
 
+## Current tool direction
+
+The owner now selects Herdr App with its separate herdr-core/`hc` runtime for agent workspaces, Ghostty for the terminal, Neovim for the terminal IDE and VS Code for the desktop IDE. The [App/CLI trial and ownership record](docs/herdr-app-adoption.md) links the superseding approved specification, the actual same-agent proof and future managed/editor work. The TUI workflow below is the retained accepted baseline, not the new desired agent runtime. This direction does not install or migrate editor configuration by itself.
+
 ## Started macOS slice
 
 This repository now contains pinned nix-darwin/Home Manager source, laptop and intended Mac Studio profiles, a checksum-verified Herdr TUI bootstrap, new separate-launch Ghostty/Herdr configuration, and an isolated representative Codex task. Mac work proceeds in parallel with the Sites planning service.

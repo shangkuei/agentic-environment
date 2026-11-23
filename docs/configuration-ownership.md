@@ -4,6 +4,8 @@ This first executable slice prepares Nix management and validates the new termin
 
 | Area | Current owner / observation | Prepared owner | Handover |
 | --- | --- | --- | --- |
+| Herdr App executable, settings and layout | Existing App 0.1.16; `~/.local/bin/herdr-app` reaches `/Applications/Herdr.app`; local interface files remain App/user-owned | Explicit managed owner pending | Native trial commands create only its named workspace. Review installation/version/configuration ownership in `herdr-app-core-baseline` before any takeover |
+| herdr-core / `hc`, service and settings | Existing user installation 0.1.22 through `~/.local/share/herdr-core/active/Herdr Core.app`; separate from the old TUI runtime | Explicit managed owner pending | Shared-agent trial verifies same terminal/process, not service reconstruction or multi-task isolation. No Core update/restart or Nix handover in this trial |
 | Default Ghostty configuration | chezmoi source at `~/.local/share/chezmoi/dot_config/ghostty/config` | Existing source remains active | Decide default cutover after laptop and Mac Studio validation |
 | New Ghostty validation profile | New environment source | Home Manager, under `agentic-environment/ghostty-validation.conf` | Separate launch disables default-file loading; no replacement of daily config |
 | New Herdr validation profile | New environment source | Home Manager, under `agentic-environment/herdr-validation.toml` | A fresh per-run copy is used only by a named validation session |
