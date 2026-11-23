@@ -39,7 +39,13 @@
       };
       packages = eachSystem (pkgs: {
         herdr = pkgs.callPackage ./packages/herdr.nix { };
-      });
+      } // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") (
+        let baseline = import ./lib/herdr-baseline.nix { inherit pkgs; };
+        in {
+          herdr-app-archive = baseline.archives.app;
+          herdr-core-archive = baseline.archives.core;
+        }
+      ));
       devShells = eachSystem (pkgs: {
         default = pkgs.mkShell {
           packages = [ (pkgs.callPackage ./packages/herdr.nix { }) pkgs.python3 pkgs.jq pkgs.ripgrep ];

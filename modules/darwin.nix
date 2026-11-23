@@ -19,4 +19,14 @@
   environment.etc."zlogin".text = builtins.readFile ../config/shell/login-path.zsh;
   # Add only explicitly chosen values after recording current ownership.
   system.defaults = desktopDefaults;
+  # The owner selected Homebrew for Codex. Preserve other Brew installations.
+  homebrew = {
+    enable = true;
+    casks = [ "codex" ];
+    onActivation = {
+      autoUpdate = false;
+      upgrade = false;
+      cleanup = "none";
+    };
+  };
 }

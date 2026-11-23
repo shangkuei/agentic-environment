@@ -4,7 +4,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 ## Current tool direction
 
-The owner now selects Herdr App with its separate herdr-core/`hc` runtime for agent workspaces, Ghostty for the terminal, Neovim for the terminal IDE and VS Code for the desktop IDE. The [App/CLI trial and ownership record](docs/herdr-app-adoption.md) links the superseding approved specification, the actual same-agent proof and future managed/editor work. The TUI workflow below is the retained accepted baseline, not the new desired agent runtime. This direction does not install or migrate editor configuration by itself.
+The owner now selects Herdr App with its separate herdr-core/`hc` runtime for agent workspaces, Ghostty for the terminal, Neovim for the terminal IDE and VS Code for the desktop IDE. The [App/CLI trial and ownership record](docs/herdr-app-adoption.md) links the superseding approved specification, the actual same-agent proof and future managed/editor work. The [signed App/Core baseline](docs/herdr-baseline.md) pins rebuild artifacts and defines vendor-runtime/native-lifecycle ownership; its fresh system activation requires a reviewed handoff. The TUI workflow below is the retained accepted baseline, not the new desired agent runtime. This direction does not install or migrate editor configuration by itself.
 
 ## Started macOS slice
 
@@ -56,8 +56,10 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 
 - NixOS installer: installed Nix version, daemon/build users, and `/etc/nix/nix.conf`; no handover yet.
 - nix-darwin: reviewed system layer and explicitly chosen desktop/system values.
-- Home Manager: initial user packages and dedicated validation config targets.
-- Existing chezmoi/user sources: current shell, default Ghostty, Hammerspoon, Homebrew, VS Code, and agent credentials until explicit setting-by-setting handover.
+- Home Manager: initial user packages, dedicated validation targets and immutable App/Core rebuild/program profiles (after the reviewed candidate activation).
+- Herdr signed vendor installation/update flow: App/Core binaries and native on-demand lifecycle; see the [baseline procedure](docs/herdr-baseline.md).
+- Homebrew: Codex installation; the candidate nix-darwin declaration selects its presence without activation upgrades/cleanup.
+- Existing chezmoi/user sources: current shell, default Ghostty, Hammerspoon, unrelated Homebrew packages/update routines, VS Code, and agent credentials until explicit setting-by-setting handover.
 
 See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 

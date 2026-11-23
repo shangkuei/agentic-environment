@@ -76,6 +76,45 @@ if active_link.is_symlink():
                 active_context["homeFiles"] = str(active_files)
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
+# Review Brew effects separately from Home Manager. The declared cask is already
+# installed on this host; activation must not update, upgrade or clean packages.
+homebrew = evaluate(".config.homebrew", 'h: { inherit (h) enable brews casks taps masApps caskArgs onActivation; }')
+homebrew_effects = {"configuration": homebrew}
+if homebrew["enable"]:
+    policy = homebrew["onActivation"]
+    selected = homebrew["casks"]
+    if (homebrew["brews"] or homebrew["taps"] or homebrew["masApps"] or
+        len(selected) != 1 or selected[0]["name"] != "codex" or
+        selected[0]["brewfileLine"] != 'cask "codex", trusted: true' or
+        any(value is not None for value in homebrew["caskArgs"].values()) or
+        policy["autoUpdate"] or policy["upgrade"] or policy["cleanup"] != "none" or
+        policy["extraEnv"] or policy["extraFlags"]):
+        raise SystemExit("Homebrew effects exceed the selected Codex-only policy")
+    brew_text = evaluate(".config.system.activationScripts.homebrew.text")
+    if brew_text not in activate:
+        raise SystemExit("Built activation differs from evaluated Homebrew commands")
+    paths = re.findall(r"--file='(/nix/store/[^']+-Brewfile)'", brew_text)
+    if len(paths) != 1:
+        raise SystemExit("Expected one immutable generated Brewfile")
+    brewfile = Path(paths[0])
+    contents = brewfile.read_text()
+    entries = [line.strip() for line in contents.splitlines()
+               if line.strip() and not line.lstrip().startswith("#")]
+    if entries != ['cask "codex", trusted: true']:
+        raise SystemExit("Generated Brewfile exceeds the selected Codex-only policy")
+    brew = Path("/opt/homebrew/bin/brew")
+    installed = subprocess.run([str(brew), "list", "--cask", "--versions", "codex"],
+                               env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
+                               text=True, capture_output=True, timeout=30)
+    if installed.returncode or not installed.stdout.strip().startswith("codex "):
+        raise SystemExit("Expected existing Homebrew Codex; review installation separately")
+    homebrew_effects.update({"activationText": brew_text,
+                            "activationSha256": hashlib.sha256(brew_text.encode()).hexdigest(),
+                            "brewfile": str(brewfile), "brewfileContents": contents,
+                            "brewfileSha256": hashlib.sha256(brewfile.read_bytes()).hexdigest(),
+                            "installedCask": installed.stdout.strip(),
+                            "brewExecutable": metadata(brew),
+                            "codexExecutable": metadata("/opt/homebrew/bin/codex")})
 # Verify plist payload types and exact keys, not just command text. The generated
 # fragment must also be present verbatim in the immutable closure being reviewed.
 user_defaults_text = evaluate(".config.system.activationScripts.userDefaults.text")
@@ -115,7 +154,7 @@ for item in files:
     destination = metadata(home / item["target"])
     owned = bool(active_context["homeFiles"] and destination.get("type") == "symlink" and destination.get("target") == str(Path(active_context["homeFiles"]) / item["target"]))
     hm.append({**item, "destination": destination, "ownedByActiveGeneration": owned})
-preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan"]]
+preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan", ".config/herdr-app/programs.json", ".config/herdr-app/settings.json", ".config/herdr-core/config.toml"]]
 special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
 special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
 special += [metadata("/etc/" + item["relative"] + ".before-nix-darwin") for item in etc]
@@ -143,7 +182,7 @@ run = ROOT / ".runs" / (now.strftime("%Y%m%dT%H%M%SZ") + "-activation-review")
 
 report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable": str(Path("/nix/var/nix/profiles/default/bin").resolve(strict=True) / "nix-env"), "closure": str(closure), "derivation": evaluate(".system.drvPath"), "lockSha256": hashlib.sha256((ROOT / "flake.lock").read_bytes()).hexdigest(),
           "gitRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "gitDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
-          "desktopPreferenceChecks": desktop["declaredChecks"], "desktopPreferenceCommands": desktop_commands, "desktopRestartCommands": desktop_restarts, "unmanagedDesktopObservations": desktop["unmanagedObservations"], "activeSystemContext": active_context, "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
+          "desktopPreferenceChecks": desktop["declaredChecks"], "desktopPreferenceCommands": desktop_commands, "desktopRestartCommands": desktop_restarts, "unmanagedDesktopObservations": desktop["unmanagedObservations"], "activeSystemContext": active_context, "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd, "homebrewEffects": homebrew_effects,
           "sshHostKeyMetadata": ssh_keys, "preservedPaths": preserved, "protectedPathTakeoverAbsent": protected_clear, "specialDestinations": special, "precheckFlags": read_flags,
           "desktopDefaultsWriteCommands": re.findall(r"^.*\bdefaults (?:write|delete)\b.*$", activate, re.M),
           "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
@@ -153,7 +192,7 @@ if args.verify_receipt:
     expected = json.loads(args.verify_receipt.read_text())
     if expected["gitDirty"] or report["gitDirty"]:
         raise SystemExit("Activation requires the reviewed clean source revision")
-    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "desktopPreferenceChecks", "desktopPreferenceCommands", "desktopRestartCommands", "activeSystemContext", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons"]
+    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "desktopPreferenceChecks", "desktopPreferenceCommands", "desktopRestartCommands", "activeSystemContext", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons", "homebrewEffects"]
     changed = [key for key in compared if report[key] != expected[key]]
     if changed: raise SystemExit("Review drift; do not activate: " + ", ".join(changed))
     if any(not item["recognizedByGeneratedGuard"] for item in etc) or any(item["destination"]["exists"] and not item["ownedByActiveGeneration"] for item in hm) or not protected_clear:
@@ -163,4 +202,4 @@ if args.verify_receipt:
 run.mkdir(parents=True)
 (run / "review.json").write_text(json.dumps(report, indent=2) + "\n")
 (ROOT / ".runs/nix-activation-review-latest").write_text(str(run / "review.json") + "\n")
-print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))
+print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homebrewPolicy": homebrew_effects, "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))
