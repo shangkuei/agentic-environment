@@ -6,7 +6,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 This repository now contains pinned nix-darwin/Home Manager source, laptop and intended Mac Studio profiles, a checksum-verified Herdr TUI bootstrap, new separate-launch Ghostty/Herdr configuration, and an isolated representative Codex task. Mac work proceeds in parallel with the Sites planning service.
 
-The user-level Herdr/Ghostty slice has started. Nix 2.35.4 and its daemon were directly verified after administrator installation; a real lock file and laptop system build now pass. The owner activated the pinned laptop system and PATH follow-up at Nix revision `990b9f9…`; bounded system/config/package checks passed. A minimal chezmoi-owned PATH extension then fixed the actual zsh4humans startup boundary. Actual login and controlled non-login interactive checks pass, preserving existing tool precedence. Desktop/system preference selection, GUI confirmation, Mac Studio reproduction and the signed dotfiles-source commit remain open. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
+The user-level Herdr/Ghostty slice has started. Nix 2.35.4 and its daemon were directly verified after administrator installation; a real lock file and laptop system build now pass. The owner activated the pinned laptop system and PATH follow-up at Nix revision `990b9f9…`; bounded system/config/package checks passed. A minimal chezmoi-owned PATH extension then fixed the actual zsh4humans startup boundary. Actual login and controlled non-login interactive checks pass, preserving existing tool precedence. The owner selected current desktop habits; a typed, allowlisted baseline is now prepared for exact build/review and activation. GUI confirmation, Mac Studio reproduction and the reviewed source history remain separate records. A successful isolated agent task is one supporting workflow result, not phase 1 completion.
 
 ## Run the prepared workflow
 
@@ -30,7 +30,7 @@ A fresh isolated Git fixture is copied from `fixtures/title-normalization`. Insi
 
 ## Nix bootstrap and activation
 
-Nix revision `990b9f9…` is active on this laptop; both administrator activations and the targeted user-shell repair have completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The current source-only dotfiles change still needs its normal signed commit; no new sudo step is needed for it. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
+Nix revision `990b9f9…` is active on this laptop; both administrator activations and the targeted user-shell repair have completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
 
 ```sh
 scripts/bootstrap-nix-macos.sh
@@ -53,7 +53,7 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - Home Manager: initial user packages and dedicated validation config targets.
 - Existing chezmoi/user sources: current shell, default Ghostty, Hammerspoon, Homebrew, VS Code, and agent credentials until explicit setting-by-setting handover.
 
-See the [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
+See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 
 ```sh
 scripts/install-planning-cli.sh "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"

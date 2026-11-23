@@ -13,8 +13,9 @@
     let
       systems = [ "aarch64-darwin" "x86_64-darwin" ];
       eachSystem = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
+      desktopDefaultsFor = host: nixpkgs.lib.recursiveUpdate (import ./config/desktop/shared.nix) host.desktopDefaults;
       makeHost = host: nix-darwin.lib.darwinSystem {
-        specialArgs = { inherit host self; };
+        specialArgs = { inherit host self; desktopDefaults = desktopDefaultsFor host; };
         modules = [
           ./modules/darwin.nix
           home-manager.darwinModules.home-manager
@@ -27,6 +28,11 @@
         ];
       };
     in {
+      # Read-only desired values, also used by the runnable desktop check.
+      desktopDefaults = {
+        laptop = desktopDefaultsFor (import ./hosts/laptop.nix);
+        mac-studio = desktopDefaultsFor (import ./hosts/mac-studio.nix);
+      };
       darwinConfigurations = {
         laptop = makeHost (import ./hosts/laptop.nix);
         mac-studio = makeHost (import ./hosts/mac-studio.nix);

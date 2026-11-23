@@ -1,4 +1,4 @@
-{ host, self, lib, ... }:
+{ host, self, lib, desktopDefaults, ... }:
 {
   nixpkgs.hostPlatform = host.system;
   system.primaryUser = host.username;
@@ -18,5 +18,5 @@
   # hook runs later and only appends missing managed paths, preserving user rc.
   environment.etc."zlogin".text = builtins.readFile ../config/shell/login-path.zsh;
   # Add only explicitly chosen values after recording current ownership.
-  system.defaults = host.desktopDefaults;
+  system.defaults = desktopDefaults;
 }

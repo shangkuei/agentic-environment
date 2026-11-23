@@ -30,7 +30,7 @@ Source provenance at the applied checkpoint:
 - Repository base: `668c16de32baf38829d0a41997467f492f485357` in `~/.local/share/chezmoi`.
 - Modified canonical template SHA-256: `0d69464560496c9880ff524232cfec12bde500b14e5a7eddba428852ae2aa844`.
 - Applied target SHA-256: `d66156a7fd8603152f85987f44f5087597f6aaeb3d6cbd88f392b2f040f3ad93`.
-- Source change remains **uncommitted**; signed source commit is pending. No signing bypass was used in that repository. Reproduction must include this reviewed source change, not assume it exists at the base commit.
+- At the November 19 checkpoint the source change remained uncommitted. The November 23 follow-up below supersedes that state; the base revision alone does not contain the repair.
 
 ## Actual verification
 
@@ -43,4 +43,15 @@ Source provenance at the applied checkpoint:
 
 Receipts: `.runs/20261119T015654Z-owner-path-compatibility/{proposal.json,applied-receipt.json,non-login-check.json,source.patch,target.diff}`. Private startup stdout/stderr and personal key paths were suppressed. The owner also reported PASS in the integrated ChatGPT terminal; this is owner-attested operator-terminal evidence, separate from the agent's subprocess checks and Ghostty GUI verification.
 
-For another host, observe its actual rc policy and source owner, then run the real command checks. `--closure` remains a deliberately simplified generated-startup fixture, not full framework acceptance. GUI config loading, chosen desktop/system values, physical Mac Studio reproduction, signed dotfiles-source commit and eventual default Ghostty cutover remain separate gates.
+For another host, observe its actual rc policy and source owner, then run the real command checks. `--closure` remains a deliberately simplified generated-startup fixture, not full framework acceptance. GUI config loading, chosen desktop/system values, physical Mac Studio reproduction, reviewed source-history record and eventual default Ghostty cutover remain separate concerns.
+
+
+## Actual-TTY automatic tmux repair — 2026-11-23
+
+The owner reported automatic tmux attachment by terminal/project name. A real interactive PTY reproduced `TMUX=1`; a no-TTY command check and an acceptance fixture run before the final shell starts had not covered that lifecycle. The existing template explicitly selected `start-tmux command tmux ...` for both terminal branches. Removing the block alone still starts the framework's default isolated tmux.
+
+The original chezmoi owner now explicitly sets `zstyle ':z4h:' start-tmux no` before initialization. Only that automatic-start/attach block and its comments changed in the target. Ordinary terminals remain shells; only a dedicated workbench explicitly starts Herdr. The tmux executable, configuration and existing sessions are retained. Framework global-rc policy and existing PATH/SSH-agent behavior remain unchanged.
+
+The target-only apply used scripts-excluded/no-external-refresh flags and exact hash guards. Source SHA-256 is `cd535a902c291ed9914808b83dd45569963b74314061730e57dc0409367a0704`; target SHA-256 is `f334908d822c8c4a09b02f8a0731363b8c1abd8cbc62af87d0fba872d34254ed`. Commit `a434ab6080b2ff2ab0244b508ac16f37b2374084` saved only that reviewed canonical template, including the prior PATH/Docker repair; the unrelated `darwin.toml` hash stayed unchanged. The owner explicitly authorized unsigned local commits, so hardware signing is not a gate and global Git settings were not changed.
+
+Actual-HOME real PTY probes in both terminal branches report a ready `/bin/zsh`, `TMUX=0`, no tmux descendants and all recorded preexisting tmux process IDs retained. An ordinary managed Herdr non-login zsh pane separately reports `HERDR_ENV=1`, real stdin/stdout TTYs and no TMUX. Receipts are under `.runs/20261123-tmux-autostart/` and `.runs/20261123T045415Z-herdr-tty-readiness/receipt.json`. Disposable temp-ZDOTDIR probes that lacked a ready marker remain explicitly unverified, not acceptance evidence.

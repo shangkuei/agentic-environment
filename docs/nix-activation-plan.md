@@ -23,7 +23,7 @@ The pinned `darwin-rebuild check` is **not a safe non-mutating preflight**. Its 
 
 ## Owner terminal procedure
 
-For a future reviewed system change requiring sudo, the owner can use their local terminal, including the integrated ChatGPT terminal. An external terminal is not a prerequisite. The owner has reported the current shell check passing there; no new activation is requested now. First inspect the final review receipt and its exact `gitRevision`, `closure` and destination inventory. Then, from this checkout, run the following. It verifies drift before invoking sudo and uses the exact reviewed Nix executable and store closure, reproducing the profile-set/activate sequence from the pinned `darwin-rebuild switch` without rebuilding moving source. No password is captured or stored by Python.
+For a future reviewed system change requiring sudo, the owner can use their local terminal, including the integrated ChatGPT terminal. An external terminal is not a prerequisite. The owner has reported the current shell check passing there; use the following procedure only after a new exact clean review has been explicitly handed off. First inspect the final review receipt and its exact `gitRevision`, `closure` and destination inventory. Then, from this checkout, run the following. It verifies drift before invoking sudo and uses the exact reviewed Nix executable and store closure, reproducing the profile-set/activate sequence from the pinned `darwin-rebuild switch` without rebuilding moving source. No password is captured or stored by Python.
 
 ```sh
 ACTIVATION_REVIEW=$(cat .runs/nix-activation-review-latest)
@@ -40,3 +40,8 @@ PY
 If activation fails after setting the generation, retain its output and inspect the specific failure before retrying. Do not substitute a rebuild from newer source or bypass an unknown-file guard. This procedure is deliberately bound to the reviewed destination and previous active-system state, so a successful activation invalidates that receipt for subsequent use.
 
 After success, run `python3 scripts/check-shell-path.py` once and `python3 scripts/check-mac.py`, verify the daemon still reports installer-owned Nix 2.35.4, inspect the managed package/config links and new shell path, then validate the separate Ghostty/Herdr GUI session and representative workflow. Mac Studio observation/reproduction and default-config cutover remain separate acceptance gates.
+
+
+## Current-habits desktop candidate — 2026-11-23
+
+The selected [desktop baseline](desktop-baseline.md) adds exactly fifteen already-stored typed values: three shared Dock/Finder values and twelve laptop-only trackpad values. The selected settings match the original observation. Unset keyboard/default values are not guessed or written. The full new review receipt must include selected current preferences/types and parsed generated commands; a changed selected value invalidates the receipt before sudo. This candidate also restarts this user's Dock through the pinned native module. Preparation has not applied these settings. Human visual workbench validation and one representative task after activation remain distinct checks.

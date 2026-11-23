@@ -5,7 +5,7 @@ Does not execute activate, darwin-rebuild check, a dry-run switch, sudo, or a
 Home Manager activation. Reports hashes/metadata, not global config contents.
 """
 from pathlib import Path
-import argparse, datetime, hashlib, json, os, re, shutil, stat, subprocess
+import argparse, datetime, hashlib, json, os, plistlib, re, shlex, shutil, stat, subprocess, sys
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -48,9 +48,16 @@ config = evaluate(".config", 'config: { primaryUser = config.system.primaryUser;
 evaluated_closure = evaluate(".system.outPath")
 if evaluated_closure != str(closure):
     raise SystemExit("Built result differs from evaluated checkout; rebuild before reviewing")
-completed = subprocess.run(prefix + ["eval", "--json", "--file", str(ROOT / "hosts" / (args.profile + ".nix")), "--apply", "host: host.desktopDefaults"], cwd=ROOT, text=True, capture_output=True, timeout=60)
-if completed.returncode: raise SystemExit(completed.stderr.strip())
-config["desktopDefaults"] = json.loads(completed.stdout)
+completed = subprocess.run([sys.executable, str(ROOT / "scripts/check-desktop.py"), "--profile", args.profile, "--observe"], cwd=ROOT, text=True, capture_output=True, timeout=60)
+if completed.returncode:
+    try:
+        failed = [x["domain"] + ":" + x["key"] for x in json.loads(completed.stdout)["declaredChecks"] if not x["matches"]]
+        detail = ", ".join(failed)
+    except (ValueError, KeyError):
+        detail = completed.stderr.strip()
+    raise SystemExit("Desktop preference preflight failed; do not activate: " + detail)
+desktop = json.loads(completed.stdout)
+config["desktopDefaults"] = desktop["declaredDefaults"]
 home = Path(config["homeDirectory"])
 # Upgrade ownership must be proven from the currently active closure's generated
 # HM wrapper/generation, not from an arbitrary identical file or store symlink.
@@ -69,6 +76,26 @@ if active_link.is_symlink():
                 active_context["homeFiles"] = str(active_files)
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
+# Verify plist payload types and exact keys, not just command text. The generated
+# fragment must also be present verbatim in the immutable closure being reviewed.
+user_defaults_text = evaluate(".config.system.activationScripts.userDefaults.text")
+if user_defaults_text not in activate:
+    raise SystemExit("Built activation differs from evaluated user-defaults commands")
+tokens = shlex.split(user_defaults_text, comments=True)
+desktop_commands = []
+for index, token in enumerate(tokens):
+    if token != "defaults": continue
+    if tokens[index + 1] != "write":
+        raise SystemExit("Unexpected defaults action in activation")
+    domain, key, payload = tokens[index + 2:index + 5]
+    value = plistlib.loads(payload.encode())
+    value_type = "boolean" if isinstance(value, bool) else "integer" if isinstance(value, int) else "float" if isinstance(value, float) else "string" if isinstance(value, str) else "unsupported"
+    desktop_commands.append({"domain": "NSGlobalDomain" if domain == "-g" else domain, "key": key, "value": value, "type": value_type})
+actual_commands = {(x["domain"], x["key"]): (x["value"], x["type"]) for x in desktop_commands}
+expected_commands = {(x["domain"], x["key"]): (x["expectedValue"], x["expectedType"]) for x in desktop["declaredChecks"]}
+if actual_commands != expected_commands or len(desktop_commands) != len(expected_commands):
+    raise SystemExit("Generated defaults commands differ from approved keys/types")
+desktop_restarts = [line.strip() for line in user_defaults_text.splitlines() if "killall" in line]
 known = {}
 block = re.search(r"declare -A etcSha256Hashes=\(\n(.*?)\n\)", activate, re.S)
 if block:
@@ -116,7 +143,7 @@ run = ROOT / ".runs" / (now.strftime("%Y%m%dT%H%M%SZ") + "-activation-review")
 
 report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable": str(Path("/nix/var/nix/profiles/default/bin").resolve(strict=True) / "nix-env"), "closure": str(closure), "derivation": evaluate(".system.drvPath"), "lockSha256": hashlib.sha256((ROOT / "flake.lock").read_bytes()).hexdigest(),
           "gitRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "gitDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
-          "activeSystemContext": active_context, "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
+          "desktopPreferenceChecks": desktop["declaredChecks"], "desktopPreferenceCommands": desktop_commands, "desktopRestartCommands": desktop_restarts, "unmanagedDesktopObservations": desktop["unmanagedObservations"], "activeSystemContext": active_context, "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd,
           "sshHostKeyMetadata": ssh_keys, "preservedPaths": preserved, "protectedPathTakeoverAbsent": protected_clear, "specialDestinations": special, "precheckFlags": read_flags,
           "desktopDefaultsWriteCommands": re.findall(r"^.*\bdefaults (?:write|delete)\b.*$", activate, re.M),
           "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
@@ -126,7 +153,7 @@ if args.verify_receipt:
     expected = json.loads(args.verify_receipt.read_text())
     if expected["gitDirty"] or report["gitDirty"]:
         raise SystemExit("Activation requires the reviewed clean source revision")
-    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "activeSystemContext", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons"]
+    compared = ["profile", "nixEnvExecutable", "closure", "derivation", "lockSha256", "gitRevision", "desktopPreferenceChecks", "desktopPreferenceCommands", "desktopRestartCommands", "activeSystemContext", "configuration", "homeManagerTargets", "etcTargets", "sshHostKeyMetadata", "preservedPaths", "specialDestinations", "precheckFlags", "activationSha256", "launchDaemons"]
     changed = [key for key in compared if report[key] != expected[key]]
     if changed: raise SystemExit("Review drift; do not activate: " + ", ".join(changed))
     if any(not item["recognizedByGeneratedGuard"] for item in etc) or any(item["destination"]["exists"] and not item["ownedByActiveGeneration"] for item in hm) or not protected_clear:

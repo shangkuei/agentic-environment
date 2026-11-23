@@ -66,3 +66,14 @@ After hash-guarded single-target chezmoi application (scripts excluded, external
 A fresh named runtime explicitly used managed Herdr 0.9.5 after these fixes: `.runs/20261119T020245Z-managed-herdr-fixture/managed-task-receipt.json`. Actual context was `HERDR_ENV=1`, `w1`, `w1:t1`, `w1:p1`; baseline tests failed, Codex exited 0, all five final tests passed, protected tests stayed unchanged, and only `title.py` changed. A separate background Ghostty client attached to this isolated managed session with explicit new config/default loading disabled. `client-launch.json` and `client-provenance.json` record invocation/config evidence; this is not visual proof of GUI configuration loading. The daily Ghostty config hash remained unchanged. The previous bootstrap task receipt remains historical and was not overwritten.
 
 GUI configuration loading, explicit desktop/system values, Mac Studio reproduction and eventual everyday Ghostty cutover remain open. The existing-owner source modification is applied but uncommitted; its normal signed commit remains required for a portable source revision. No phase-completion claim is made.
+
+
+## Laptop closeout preparation — 2026-11-23
+
+The bounded core re-audit passed under active Nix `990b9f9…`: actual login shells, managed package/config hashes, installer daemon/config and the reviewed shell-source/target hashes remain valid. `.runs/20261123T041751Z-laptop-closeout-audit/receipt.json` records the exact observations. The independently owned Codex config hash changed since the earlier inventory; its contents were not inspected or restored. Run one representative task after desktop activation to validate the current configuration.
+
+The user selected current desktop habits. `.runs/20261123T041901Z-desktop-observation/receipt.json` captured fifteen stored typed values and seventeen unset keys. The selected [desktop baseline](desktop-baseline.md) preserves exact scopes/types and leaves unset overrides OS-owned. The preliminary dirty-source build/effect review passed; final activation requires a clean committed-source build and a new exact review. Preparation did not write preferences.
+
+A real-TTY check exposed automatic tmux startup despite the earlier task tests. The [original-owner repair](shell-path-compatibility.md#actual-tty-automatic-tmux-repair--2026-11-23) now passes actual TTY and ordinary managed Herdr-pane readiness. Existing tmux work was preserved. The user chose unsigned local commits; reviewed chezmoi source is committed as `a434ab6…`, without global Git changes. Historical signature-pending checkpoints above are superseded.
+
+A separate Ghostty direct marker executed once, but later same-script launcher probes did not produce markers despite `open` returning 0. No successful configured-workbench or GUI visual acceptance is inferred from those invocations. Launcher observability remains an independent open gate; no screenshot or alternate native UI inspection was used.
