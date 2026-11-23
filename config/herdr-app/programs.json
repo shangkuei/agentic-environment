@@ -10,9 +10,13 @@
       "name": "claude cloud",
       "icon": "icons/claude.svg",
       "run": [
-        "claude",
-        "--cloud"
-      ]
+        "/bin/sh",
+        "-c",
+        "command -v claude >/dev/null 2>&1 || { printf '%s\\n' 'Claude Code is not installed.' >&2; exit 127; }\nprintf '%s' 'Claude cloud task (empty to cancel): '\nIFS= read -r task || exit 0\ncase \"$task\" in *[![:space:]]*) ;; *) printf '%s\\n' 'Cancelled.'; exit 0;; esac\nexec claude --cloud \"$task\""
+      ],
+      "tint": false,
+      "tile": "#1c1d21",
+      "color": "#ffffff"
     },
     "codex-cloud": {
       "name": "codex cloud",
@@ -20,7 +24,10 @@
       "run": [
         "/opt/homebrew/bin/codex",
         "cloud"
-      ]
+      ],
+      "tint": false,
+      "tile": "#1c1d21",
+      "color": "#ffffff"
     }
   }
 }
