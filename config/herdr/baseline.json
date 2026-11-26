@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "system": "aarch64-darwin",
   "app": {
-    "version": "0.1.17",
-    "url": "https://releases.herdr.dev/app/0.1.17/herdr-app-macos-aarch64.tar.gz",
-    "sha256": "e0341679ed38162ba920b623c9f27bdd866f3bf7f4ae0dc08398503db4e1137a",
+    "version": "0.1.18",
+    "url": "https://releases.herdr.dev/app/0.1.18/herdr-app-macos-aarch64.tar.gz",
+    "sha256": "fd646b4a6db2c3e9b4700be7d10153440cb799c960b082d4ab60a5fd63f9372a",
     "bundle": "Herdr.app",
     "identifier": "dev.herdr.app",
     "team": "2W9652Q7QR"
