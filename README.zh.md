@@ -1,4 +1,4 @@
-<!-- source-sha256: 665d35708f2f0649d991058e7c76bf63c35c13edd7e086d3dc4895cff19f5262 -->
+<!-- source-sha256: 7080a54af5af91cad0b380c2aefad759d1ed2066f33f348b1e1dbd245a17271e -->
 
 # 個人 Agent 環境實作
 
@@ -9,6 +9,8 @@
 ## 日常指令
 
 確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置及 `just review laptop` 審閱啟用候選版本。
+
+用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
 
 ## 工具方向
 

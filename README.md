@@ -8,6 +8,8 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop` followed by `just review laptop` to prepare an activation review.
 
+Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
+
 ## Current tool direction
 
 The owner now selects Herdr App with its separate herdr-core/`hc` runtime for agent workspaces, Ghostty for the terminal, Neovim for the terminal IDE and VS Code for the desktop IDE. The [App/CLI trial and ownership record](docs/herdr-app-adoption.md) links the superseding approved specification, the actual same-agent proof and future managed/editor work. The [signed App/Core baseline](docs/herdr-baseline.md) pins rebuild artifacts and defines vendor-runtime/native-lifecycle ownership; its fresh system activation requires a reviewed handoff. The TUI workflow below is the retained accepted baseline, not the new desired agent runtime. This direction does not install or migrate editor configuration by itself.

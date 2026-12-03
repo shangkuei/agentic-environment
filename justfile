@@ -13,6 +13,10 @@ test:
 versions:
     @python3 -B scripts/check-mac.py --versions-only
 
+# Check for stable upstream updates, or show the last weekly report with --last.
+check-updates *args:
+    @python3 -B scripts/check-updates.py "$@"
+
 # Build a Nix system for laptop or mac-studio without activating it.
 build profile="laptop":
     scripts/nix-build.sh "$1"
