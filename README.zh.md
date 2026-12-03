@@ -1,10 +1,14 @@
-<!-- source-sha256: 7872f45cbe59c2e3a6ec4646c2799dd8d436f4c2c5ef45628e3cb2001fd52b13 -->
+<!-- source-sha256: 665d35708f2f0649d991058e7c76bf63c35c13edd7e086d3dc4895cff19f5262 -->
 
 # 個人 Agent 環境實作
 
 [English](README.md)
 
 本儲存庫保存個人 agent 環境的可執行設定、初始安裝流程和檢查。已核定的設計與驗收條件見同層的[背景儲存庫](../agentic-environment-context/README.zh.md)，即時進度由規劃系統管理。
+
+## 日常指令
+
+確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置及 `just review laptop` 審閱啟用候選版本。
 
 ## 工具方向
 
@@ -23,9 +27,9 @@
 在這個 checkout 執行：
 
 ```sh
-python3 scripts/bootstrap-user.py herdr
-python3 scripts/check-mac.py --bootstrap-only
-scripts/launch-ghostty.sh
+just bootstrap-herdr-tui
+just check-mac --bootstrap-only
+just workbench
 ```
 
 啟動器開啟獨立的前景 Ghostty，停用預設配置載入，使用每次有不同標題的版本化 profile 副本和具名 Herdr 工作階段。它確認 Ghostty 進入、Herdr 執行檔與工作階段相符、一般 zsh 面板具有真實 TTY 且無 TMUX 後，才回傳 `WORKBENCH_READY`。背景啟動會被拒絕，等待逾時會保留紀錄供診斷。日常 Ghostty 配置繼續由 chezmoi 管理。執行用副本和紀錄放在已忽略的 `.runs/`，初始安裝的執行檔放在 `.bootstrap/`。啟動器優先使用 PATH 上的受管 `herdr`，其次用固定版本的初始安裝執行檔。
@@ -33,7 +37,7 @@ scripts/launch-ghostty.sh
 執行代表性的真實 agent 任務：
 
 ```sh
-scripts/launch-ghostty.sh --acceptance
+just workbench --acceptance
 ```
 
 流程從 `fixtures/title-normalization` 複製隔離的 Git 測試案例。Codex 在真實 Herdr 面板中實作指定函式，再執行既有五項檢查。runner 記錄起始及最終結束碼，並核對測試檔。此流程須在 Herdr 中執行。`--acceptance` 先驗證普通面板已準備，再送出任務並回報 `TASK_SUBMITTED`。完成結果另記在 `task-result.json`。每次執行有一份任務紀錄，普通 shell 保持可用。目視驗收另行記錄。
@@ -53,10 +57,10 @@ scripts/bootstrap-nix-macos.sh
 完成上述人工步驟後：
 
 ```sh
-scripts/nix-build.sh laptop
+just build laptop
 ```
 
-建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `python3 scripts/review-nix-activation.py laptop` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
+建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review laptop` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
 
 ## 設定權責
 
@@ -72,7 +76,7 @@ scripts/nix-build.sh laptop
 規劃工具在獨立 checkout 提供已上線的 Sites/D1 API 及低相依的 Node CLI。安裝使用者層級的指令：
 
 ```sh
-scripts/install-planning-cli.sh "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"
+just install-planning-cli "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"
 ~/.local/bin/agentic-plan --help
 ~/.local/bin/agentic-plan --actor codex-mac-setup read planning-cli
 ```

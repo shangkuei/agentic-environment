@@ -1,6 +1,12 @@
 # Agentic Environment
 
+[繁體中文](README.zh.md)
+
 Executable configuration, bootstrap procedures, and checks for the personal agentic environment. Approved intent and acceptance criteria live in the sibling [context repository](../agentic-environment-context/README.md); the active planning tracker owns dynamic progress.
+
+## Everyday commands
+
+With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop` followed by `just review laptop` to prepare an activation review.
 
 ## Current tool direction
 
@@ -10,7 +16,7 @@ The owner now selects Herdr App with its separate herdr-core/`hc` runtime for ag
 
 This repository now contains pinned nix-darwin/Home Manager source, laptop and intended Mac Studio profiles, a checksum-verified Herdr TUI bootstrap, new separate-launch Ghostty/Herdr configuration, and an isolated representative Codex task. Mac work proceeds in parallel with the Sites planning service.
 
-The laptop now runs reviewed Nix configuration `2bb7097d0c29ef83c715a178d67025f0838cedc2`. Installer-owned Nix 2.35.4 and its daemon, system/Home Manager links, actual shell commands and all fifteen selected typed desktop values pass post-activation checks. The owner confirmed that desktop behavior preserves their habits. The existing chezmoi shell owner preserves tool precedence and explicitly disables automatic tmux startup; manual tmux and existing sessions remain available.
+The laptop now runs reviewed Nix configuration `2bb7097d0c29ef83c715a178d67025f0838cedc2`. Installer-owned Nix 2.35.4 and its daemon, system/Home Manager links, actual shell commands and all fifteen selected typed desktop values pass post-activation checks. The owner confirmed that desktop behavior preserves their habits. At that checkpoint, the chezmoi shell preserved tool precedence and disabled automatic tmux startup. Later changes are recorded in the [current state](../agentic-environment-context/docs/current-state.md).
 
 A foreground Ghostty workbench using the separate versioned profiles reached a real ordinary managed-Herdr zsh pane without TMUX. One fresh Codex task in that same pane passed the five protected tests and returned to the same shell. The owner visually accepted that uniquely titled workbench as Herdr without tmux. This closes the tested laptop setup subset; Mac Studio observation/reproduction, eventual daily-config handover and full two-Mac phase acceptance remain separate. Later launcher/documentation commits do not change the active Nix revision.
 
@@ -19,9 +25,9 @@ A foreground Ghostty workbench using the separate versioned profiles reached a r
 From this checkout:
 
 ```sh
-python3 scripts/bootstrap-user.py herdr
-python3 scripts/check-mac.py --bootstrap-only
-scripts/launch-ghostty.sh
+just bootstrap-herdr-tui
+just check-mac --bootstrap-only
+just workbench
 ```
 
 The launcher opens a separate foreground Ghostty process with default config loading disabled, per-run titled copies of the versioned profiles and a fresh named Herdr session. It returns `WORKBENCH_READY` only after observing its owned entry, matching Herdr executable, session and an ordinary zsh pane with real TTYs and no TMUX. `open` exit 0 alone is not success. Unsupported background startup is refused; a readiness timeout preserves its run receipt for diagnosis. It does not replace the chezmoi-owned daily Ghostty config. Herdr runtime copies and receipts live in ignored `.runs/`; bootstrap binaries live in ignored `.bootstrap/`. The wrapper prefers an eventual managed `herdr` on PATH and otherwise uses the pinned bootstrap binary.
@@ -29,7 +35,7 @@ The launcher opens a separate foreground Ghostty process with default config loa
 For the representative real-agent task:
 
 ```sh
-scripts/launch-ghostty.sh --acceptance
+just workbench --acceptance
 ```
 
 A fresh isolated Git fixture is copied from `fixtures/title-normalization`. Inside a real Herdr pane, Codex implements the requested function, then five pre-existing checks run again. The runner records baseline/final exit codes and verifies that the test file is unchanged. It refuses direct execution outside Herdr. The `--acceptance` option first proves ordinary-pane readiness, then submits the task and reports `TASK_SUBMITTED`; completion is recorded separately in `task-result.json`. It does not replace the default shell with an acceptance wrapper. Each run has one task receipt and leaves its ordinary shell available. Human visual acceptance is a separate observation.
@@ -47,10 +53,10 @@ Its three stages are: review the fixed installer and scope; enter the password d
 Once that human step is complete:
 
 ```sh
-scripts/nix-build.sh laptop
+just build laptop
 ```
 
-The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `python3 scripts/review-nix-activation.py laptop` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
+The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review laptop` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
 
 ## Configuration ownership
 
@@ -64,7 +70,7 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 
 ```sh
-scripts/install-planning-cli.sh "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"
+just install-planning-cli "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"
 ~/.local/bin/agentic-plan --help
 ~/.local/bin/agentic-plan --actor codex-mac-setup read planning-cli
 ```

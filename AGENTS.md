@@ -4,6 +4,10 @@
 
 Write repository documentation in English. Use Traditional Chinese for user-facing summaries and interview questions.
 
+## Commands
+
+Run `just` to list recipes. Prefer `just <recipe>` for routine operations. Follow the documented owner procedures for system bootstrap and activation.
+
 ## Context and ownership
 
 Before environment design or implementation, read the sibling context repository's [README](../agentic-environment-context/README.md), [context](../agentic-environment-context/docs/context.md), and [roadmap](../agentic-environment-context/docs/roadmap.md). Consult its [current state](../agentic-environment-context/docs/current-state.md), [hardware inventory](../agentic-environment-context/docs/hardware.md), and [glossary](../agentic-environment-context/GLOSSARY.md) for relevant facts and terminology.
