@@ -113,87 +113,138 @@
     {
       "destination": "home:shell",
       "owner": "chezmoi",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:ghostty-daily",
       "owner": "chezmoi",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:codex-private",
       "owner": "local",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:ghostty-validation",
       "owner": "home-manager",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:herdr-validation",
       "owner": "home-manager",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "system:desktop",
       "owner": "nix-darwin",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:herdr-baseline",
       "owner": "home-manager",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:herdr-programs",
       "owner": "home-manager",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "system:zlogin",
       "owner": "nix-darwin",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "system:homebrew-codex",
       "owner": "nix-darwin",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:managed-packages",
       "owner": "home-manager",
-      "disposition": "write"
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "system:nix-installer",
       "owner": "nix-installer",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:skills-daily",
       "owner": "local",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "system:codex-executable",
       "owner": "homebrew",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "system:herdr-app-core-lifecycle",
       "owner": "vendor",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:chezmoi-other-files",
       "owner": "chezmoi",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     },
     {
       "destination": "home:vscode-settings-sync",
       "owner": "existing-owner",
-      "disposition": "reserved"
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
     }
   ],
   "overrideAllowlist": {

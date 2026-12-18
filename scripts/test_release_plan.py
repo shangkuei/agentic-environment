@@ -96,6 +96,23 @@ class ReleasePlan(unittest.TestCase):
             self.assertEqual(plan["writes"], [])
             self.assertEqual(plan["capabilities"], {})
 
+    def test_writes_follow_system_even_when_desktop_layers_change(self):
+        request = copy.deepcopy(self.request)
+        request["manifest"]["desktop"]["linux"] = {}
+        request["target"] = "linux"
+        result = run(request)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["writes"], [])
+
+        request = copy.deepcopy(self.request)
+        del request["manifest"]["desktop"]["mac-studio"]
+        request["target"] = "mac-studio"
+        result = run(request)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        writes = {item["destination"] for item in json.loads(result.stdout)["writes"]}
+        self.assertIn("home:ghostty-validation", writes)
+        self.assertIn("system:desktop", writes)
+
     def test_known_profiles_produce_deterministic_offline_plans(self):
         for target in ("laptop", "mac-studio"):
             request = copy.deepcopy(self.request)
@@ -126,7 +143,7 @@ class ReleasePlan(unittest.TestCase):
     def test_duplicate_owner_unknown_target_and_invalid_override_rejected(self):
         requests = []
         duplicate = copy.deepcopy(self.request)
-        duplicate["manifest"]["ownership"].append({"destination": "home:ghostty-validation", "owner": "chezmoi", "disposition": "write"})
+        duplicate["manifest"]["ownership"].append({"destination": "home:ghostty-validation", "owner": "chezmoi", "disposition": "write", "systems": ["aarch64-darwin"]})
         requests.append((duplicate, "duplicate ownership"))
         unknown = copy.deepcopy(self.request)
         unknown["target"] = "windows-native"

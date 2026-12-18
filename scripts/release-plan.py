@@ -72,7 +72,8 @@ def validate(request, manifest):
     require(isinstance(manifest["ownership"], list), "invalid ownership")
     ownership = {}
     for item in manifest["ownership"]:
-        obj(item, ("destination", "owner", "disposition"), "ownership")
+        obj(item, ("destination", "owner", "disposition", "systems"), "ownership")
+        require(isinstance(item["systems"], list) and bool(item["systems"]) and all(isinstance(v, str) and v for v in item["systems"]), "invalid ownership systems")
         destination = text(item["destination"], "destination")
         require(destination not in ownership, "duplicate ownership")
         text(item["owner"], "owner")
@@ -163,7 +164,8 @@ def render(request, manifest):
               "capabilities": {name: cap for name, cap in manifest["capabilities"].items()
                                if manifest["targets"][target]["system"] in cap["systems"]}, "overrides": request["overrides"],
               "exceptions": manifest["exceptions"], "previousRelease": manifest["previousRelease"],
-              "writes": [ownership[k] for k in sorted(ownership) if ownership[k]["disposition"] == "write"] if target in manifest["desktop"] else [],
+              "writes": [ownership[k] for k in sorted(ownership) if ownership[k]["disposition"] == "write"
+                         and manifest["targets"][target]["system"] in ownership[k]["systems"]],
               "reserved": [ownership[k] for k in sorted(ownership) if ownership[k]["disposition"] == "reserved"]}
     if target in manifest["desktop"]:
         desktop = {**manifest["desktop"]["common"], **manifest["desktop"][target]}
