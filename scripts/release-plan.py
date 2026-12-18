@@ -1,47 +1,15 @@
 #!/usr/bin/env python3
 """Render a release plan or three-way comparison from one explicit JSON document."""
+import argparse
 import json
+import os
+from pathlib import Path
 import re
+import stat
 import sys
 
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
-OWNERS = {
-    "home:shell": ("chezmoi", "reserved"),
-    "home:ghostty-daily": ("chezmoi", "reserved"),
-    "home:codex-private": ("local", "reserved"),
-    "home:ghostty-validation": ("home-manager", "write"),
-    "home:herdr-validation": ("home-manager", "write"),
-    "system:desktop": ("nix-darwin", "write"),
-    "home:herdr-baseline": ("home-manager", "write"),
-    "home:herdr-programs": ("home-manager", "write"),
-    "system:zlogin": ("nix-darwin", "write"),
-    "system:homebrew-codex": ("nix-darwin", "write"),
-    "system:codex-executable": ("homebrew", "reserved"),
-    "home:managed-packages": ("home-manager", "write"),
-    "system:nix-installer": ("nix-installer", "reserved"),
-    "home:skills-daily": ("local", "reserved"),
-    "system:herdr-app-core-lifecycle": ("vendor", "reserved"),
-    "home:chezmoi-other-files": ("chezmoi", "reserved"),
-    "home:vscode-settings-sync": ("existing-owner", "reserved"),
-}
-TARGETS = {
-    "laptop": ("laptop-01", "aarch64-darwin", "reference"),
-    "mac-studio": ("mac-studio-01", "aarch64-darwin", "reproduction"),
-    "linux": ("unassigned", "x86_64-linux", "interactive"),
-    "wsl": ("unassigned", "x86_64-linux", "interactive"),
-}
-OVERRIDES = {"desktop:dock.show-recents": (False, True)}
-COMMON_DESKTOP = {"dock.show-recents": bool, "finder.FXPreferredViewStyle": str, "com.apple.dock:tilesize": float}
-TRACKPAD_FIELDS = {"Clicking": int, "Dragging": int, "TrackpadRightClick": bool,
-                   "TrackpadThreeFingerDrag": bool, "TrackpadThreeFingerTapGesture": int,
-                   "FirstClickThreshold": int, "SecondClickThreshold": int}
-LAPTOP_DESKTOP = {
-    prefix + ":" + field: kind
-    for prefix, fields in (("com.apple.AppleMultitouchTrackpad", TRACKPAD_FIELDS),
-                           ("com.apple.driver.AppleBluetoothMultitouch.trackpad", {k: v for k, v in TRACKPAD_FIELDS.items() if k not in ("FirstClickThreshold", "SecondClickThreshold")}))
-    for field, kind in fields.items()
-}
 
 
 class ContractError(ValueError):
@@ -75,11 +43,11 @@ def unique_pairs(pairs):
     return result
 
 
-def validate(request):
-    obj(request, ("operation", "target", "environmentRevision", "skill", "overrides", "manifest", "observed", "upstream"), "request")
+def validate(request, manifest):
+    obj(request, ("operation", "target", "environmentRevision", "skill", "overrides", "observed", "upstream"), "request")
     require(request["operation"] in ("plan", "diff"), "invalid operation")
     revision(request["environmentRevision"], SHA1, "environment revision")
-    manifest = obj(request["manifest"], ("schemaVersion", "repositories", "lock", "skill", "targets", "capabilities", "ownership", "overrideAllowlist", "exceptions", "previousRelease", "desktop"), "manifest")
+    obj(manifest, ("schemaVersion", "repositories", "lock", "skill", "targets", "capabilities", "ownership", "overrideAllowlist", "exceptions", "previousRelease", "desktop"), "manifest")
     require(type(manifest["schemaVersion"]) is int and manifest["schemaVersion"] == 1, "invalid schema version")
     repos = obj(manifest["repositories"], ("context", "skills"), "repositories")
     for name, value in repos.items():
@@ -93,40 +61,49 @@ def validate(request):
     actual = obj(request["skill"], ("revision", "blob"), "skill input")
     require(actual["revision"] == repos["skills"] and actual["blob"] == skill["blob"], "skill mismatch")
     targets = manifest["targets"]
-    require(isinstance(targets, dict) and set(targets) == set(TARGETS), "invalid targets")
-    require(request["target"] in targets, "unknown target")
+    require(isinstance(targets, dict) and bool(targets), "invalid targets")
+    require(isinstance(request["target"], str) and request["target"] in targets, "unknown target")
     for name, target in targets.items():
+        text(name, "target name")
         obj(target, ("inventoryId", "system", "role", "status"), "target")
-        require((target["inventoryId"], target["system"], target["role"]) == TARGETS[name]
-                and target["status"] == "candidate", "invalid target profile")
+        for value in target.values():
+            text(value, "target value")
+        require(target["status"] == "candidate", "invalid target status")
     require(isinstance(manifest["ownership"], list), "invalid ownership")
     ownership = {}
     for item in manifest["ownership"]:
         obj(item, ("destination", "owner", "disposition"), "ownership")
         destination = text(item["destination"], "destination")
         require(destination not in ownership, "duplicate ownership")
-        require(destination in OWNERS and (item["owner"], item["disposition"]) == OWNERS[destination], "invalid ownership")
+        text(item["owner"], "owner")
+        require(item["disposition"] in ("write", "reserved"), "invalid ownership")
         ownership[destination] = item
-    require(set(ownership) == set(OWNERS), "incomplete ownership")
     allowlist = manifest["overrideAllowlist"]
-    require(isinstance(allowlist, dict) and set(allowlist) == set(OVERRIDES), "invalid override allowlist")
-    for key, allowed in OVERRIDES.items():
-        require(isinstance(allowlist[key], list) and allowlist[key] == list(allowed)
-                and all(type(v) is bool for v in allowlist[key]), "invalid override allowlist")
+    require(isinstance(allowlist, dict), "invalid override allowlist")
+    desktop = manifest["desktop"]
+    require(isinstance(desktop, dict) and "common" in desktop, "invalid desktop")
+    require(set(desktop) <= {"common", *targets}, "invalid desktop layers")
+    for values in desktop.values():
+        require(isinstance(values, dict), "invalid desktop layer")
+        for key, value in values.items():
+            text(key, "desktop key")
+            require(type(value) in (bool, int, float, str), "invalid desktop value")
+            if key in desktop["common"]:
+                require(type(value) is type(desktop["common"][key]), "invalid desktop value")
+    for key, allowed in allowlist.items():
+        require(key.startswith("desktop:") and key[8:] in desktop["common"], "invalid override allowlist")
+        original = desktop["common"][key[8:]]
+        require(isinstance(allowed, list) and bool(allowed) and all(type(v) is type(original) for v in allowed), "invalid override allowlist")
     overrides = request["overrides"]
     require(isinstance(overrides, dict), "invalid overrides")
     for key, value in overrides.items():
-        require(key in OVERRIDES and type(value) is bool and value in OVERRIDES[key], "invalid override")
-    desktop = obj(manifest["desktop"], ("common", "laptop", "mac-studio"), "desktop")
-    for layer, fields in (("common", COMMON_DESKTOP), ("laptop", LAPTOP_DESKTOP), ("mac-studio", {})):
-        obj(desktop[layer], fields, "desktop " + layer)
-        require(all(type(desktop[layer][key]) is kind for key, kind in fields.items()), "invalid desktop value")
+        require(key in allowlist and any(type(value) is type(v) and value == v for v in allowlist[key]), "invalid override")
     capabilities = manifest["capabilities"]
     require(isinstance(capabilities, dict) and bool(capabilities), "invalid capabilities")
     for name, cap in capabilities.items():
         text(name, "capability")
         require(isinstance(cap, dict) and set(cap) in ({"version", "verification", "systems"}, {"version", "verification", "systems", "source", "sha256"}), "invalid capability")
-        require(cap["systems"] == ["aarch64-darwin"], "invalid capability systems")
+        require(isinstance(cap["systems"], list) and bool(cap["systems"]) and all(isinstance(v, str) and v for v in cap["systems"]), "invalid capability systems")
         if cap["version"] is not None:
             text(cap["version"], "version")
         text(cap["verification"], "verification")
@@ -175,8 +152,8 @@ def upstream_status(approved, upstream):
     return "different-unordered"
 
 
-def render(request):
-    manifest, ownership = validate(request)
+def render(request, manifest):
+    manifest, ownership = validate(request, manifest)
     target = request["target"]
     result = {"schemaVersion": 1, "operation": request["operation"], "target": target,
               "repositories": {"environment": request["environmentRevision"], **manifest["repositories"]},
@@ -186,12 +163,12 @@ def render(request):
               "capabilities": {name: cap for name, cap in manifest["capabilities"].items()
                                if manifest["targets"][target]["system"] in cap["systems"]}, "overrides": request["overrides"],
               "exceptions": manifest["exceptions"], "previousRelease": manifest["previousRelease"],
-              "writes": [ownership[k] for k in sorted(ownership) if ownership[k]["disposition"] == "write"] if target in ("laptop", "mac-studio") else [],
+              "writes": [ownership[k] for k in sorted(ownership) if ownership[k]["disposition"] == "write"] if target in manifest["desktop"] else [],
               "reserved": [ownership[k] for k in sorted(ownership) if ownership[k]["disposition"] == "reserved"]}
-    if target in ("laptop", "mac-studio"):
+    if target in manifest["desktop"]:
         desktop = {**manifest["desktop"]["common"], **manifest["desktop"][target]}
-        if "desktop:dock.show-recents" in request["overrides"]:
-            desktop["dock.show-recents"] = request["overrides"]["desktop:dock.show-recents"]
+        for key, value in request["overrides"].items():
+            desktop[key[8:]] = value
         result["desktop"] = desktop
     if request["operation"] == "diff":
         exceptions = {entry["capability"]: entry for entry in manifest["exceptions"]}
@@ -217,11 +194,40 @@ def render(request):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", required=True, help="path to this checkout's release manifest")
+    args = parser.parse_args()
     try:
+        root = Path(__file__).resolve().parent.parent
+        expected = root / "config/release/manifest-v1.json"
+        supplied = Path(os.path.abspath(args.manifest))
+        require(supplied == expected, "invalid manifest path")
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        root_fd = os.open(root, flags)
+        try:
+            config_fd = os.open("config", flags, dir_fd=root_fd)
+            try:
+                release_fd = os.open("release", flags, dir_fd=config_fd)
+                try:
+                    fd = os.open("manifest-v1.json", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=release_fd)
+                finally:
+                    os.close(release_fd)
+            finally:
+                os.close(config_fd)
+        finally:
+            os.close(root_fd)
+        with os.fdopen(fd, "r", encoding="utf-8") as source:
+            require(stat.S_ISREG(os.fstat(source.fileno()).st_mode), "invalid manifest file")
+            raw_manifest = source.read(1024 * 1024 + 1)
+        require(len(raw_manifest) <= 1024 * 1024, "manifest too large")
+        manifest = json.loads(raw_manifest, object_pairs_hook=unique_pairs)
         raw = sys.stdin.read(1024 * 1024 + 1)
         require(len(raw) <= 1024 * 1024, "input too large")
         request = json.loads(raw, object_pairs_hook=unique_pairs)
-        print(json.dumps(render(request), sort_keys=True, indent=2, ensure_ascii=True))
+        print(json.dumps(render(request, manifest), sort_keys=True, indent=2, ensure_ascii=True))
+    except OSError:
+        print("release-plan: invalid manifest file", file=sys.stderr)
+        return 2
     except (ContractError, json.JSONDecodeError, TypeError) as exc:
         print("release-plan: " + str(exc), file=sys.stderr)
         return 2

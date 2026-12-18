@@ -6,15 +6,15 @@ This is a phase 0 preview, not an approved release, installer, activation plan o
 
 ## Run the preview
 
-Supply one JSON request on standard input to `python3 -I -S -B scripts/release-plan.py`. The program reads no paths, Git checkout, network, home directory or machine state. Python isolated mode ignores Python-specific environment settings, and `-S` disables all site-package startup hooks. It prints sorted JSON to stdout; invalid inputs produce a nonzero status and a diagnostic on stderr without a partial plan. The caller must supply only public, non-sensitive data. Never provide private file contents or their hashes, credentials, account sessions or machine-local state.
+Supply the manifest path explicitly with `--manifest` and one JSON request on standard input. The command accepts only the regular `config/release/manifest-v1.json` file in its own checkout and refuses symlinked manifest path components. It reads no other input paths, network, home directory or machine state. Python isolated mode ignores Python-specific environment settings, and `-S` disables all site-package startup hooks. It prints sorted JSON to stdout; invalid inputs produce a nonzero status and a diagnostic on stderr without a partial plan. The caller must supply only public, non-sensitive data. Never provide private file contents or their hashes, credentials, account sessions or machine-local state.
 
 For an entirely illustrative run, use:
 
 ```sh
-python3 -I -S -B scripts/release-plan.py < fixtures/release-contract/request.json
+python3 -I -S -B scripts/release-plan.py --manifest config/release/manifest-v1.json < fixtures/release-contract/request.json
 ```
 
-The fixture's exception and upstream values illustrate the comparison; they are not an authorization or a current observation. To use a reviewed manifest, construct the request explicitly with that manifest under `manifest`, the actual release's environment commit under `environmentRevision`, the selected target, and the skills revision and Git blob under `skill`. Those are supplied facts; the command does not check a checkout or compute a hash. A subsequent verification process must independently establish that the facts match the selected source. The environment commit belongs to the release record, not the manifest inside it.
+The fixture's upstream values illustrate the comparison; they are not current observations. Supply the selected release's environment commit under `environmentRevision`, the target, and the skills revision and Git blob under `skill`. The command compares the latter two with the manifest but does not check Git status, a checkout's revision or compute a hash. Review the manifest and independently establish that the supplied facts match the selected source. The environment commit belongs to the release record, not the manifest inside it.
 
 Set `operation` to `plan` or `diff`. Both require explicit `observed` and `upstream` mappings for each declared capability; use null when not observed. `plan` lists the selected profile, layer order, known capabilities, hypothetical write destinations and reserved ownership. It never writes those destinations. The layers are an explanation of precedence, not a Nix evaluation or an installer. The local `desktop:dock.show-recents` override changes only the preview's effective value; it never changes the live setting. The laptop preview includes the 12 declared trackpad values, while the Mac Studio preview has only the three shared desktop values. Unknown targets, destinations and override fields or values, conflicting ownership, unsupported schemas and mismatched skill revision or blob fail closed.
 

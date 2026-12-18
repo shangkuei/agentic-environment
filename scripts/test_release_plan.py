@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,20 +13,78 @@ COMMAND = ROOT / "scripts/release-plan.py"
 
 
 def run(request):
-    return subprocess.run([sys.executable, "-I", "-S", "-B", str(COMMAND)], input=json.dumps(request),
-                          text=True, capture_output=True, cwd=ROOT)
+    request = copy.deepcopy(request)
+    manifest = request.pop("manifest")
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder).resolve()
+        (root / "scripts").mkdir()
+        (root / "config/release").mkdir(parents=True)
+        command = root / "scripts/release-plan.py"
+        command.write_bytes(COMMAND.read_bytes())
+        path = root / "config/release/manifest-v1.json"
+        path.write_text(json.dumps(manifest))
+        return subprocess.run([sys.executable, "-I", "-S", "-B", str(command), "--manifest", str(path)],
+                              input=json.dumps(request), text=True, capture_output=True, cwd=root)
 
 
 class ReleasePlan(unittest.TestCase):
     def setUp(self):
         self.request = json.loads(FIXTURE.read_text())
+        self.request["manifest"] = json.loads((ROOT / "config/release/manifest-v1.json").read_text())
+        self.request["manifest"]["exceptions"] = [{"capability": "herdr-app", "observed": "0.1.21", "reason": "Illustrative fixture exception only."}]
 
-    def test_fixture_uses_candidate_manifest_except_illustrative_exception(self):
+    def test_committed_manifest_preserves_existing_owners(self):
         manifest = json.loads((ROOT / "config/release/manifest-v1.json").read_text())
         self.assertEqual(manifest["exceptions"], [])
-        fixture = copy.deepcopy(self.request["manifest"])
-        fixture["exceptions"] = []
-        self.assertEqual(fixture, manifest)
+        reserved = {entry["destination"]: entry["owner"] for entry in manifest["ownership"] if entry["disposition"] == "reserved"}
+        self.assertEqual(reserved, {"home:shell": "chezmoi", "home:ghostty-daily": "chezmoi",
+                                    "home:codex-private": "local", "system:nix-installer": "nix-installer",
+                                    "home:skills-daily": "local", "system:codex-executable": "homebrew",
+                                    "system:herdr-app-core-lifecycle": "vendor", "home:chezmoi-other-files": "chezmoi",
+                                    "home:vscode-settings-sync": "existing-owner"})
+
+    def test_committed_manifest_is_read_by_the_command(self):
+        request = json.loads(FIXTURE.read_text())
+        result = subprocess.run([sys.executable, "-I", "-S", "-B", str(COMMAND), "--manifest",
+                                 str(ROOT / "config/release/manifest-v1.json")],
+                                input=json.dumps(request), text=True, capture_output=True, cwd=ROOT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["skill"]["blob"], "d8d89a3f8e1500d231a0d62504ebe79e78838df5")
+        request["skill"]["revision"] = "56577eb4b77393d01604dbf6bc5c28f2b4c90382"
+        rejected = subprocess.run([sys.executable, "-I", "-S", "-B", str(COMMAND), "--manifest",
+                                   str(ROOT / "config/release/manifest-v1.json")],
+                                  input=json.dumps(request), text=True, capture_output=True, cwd=ROOT)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("skill mismatch", rejected.stderr)
+
+    def test_arbitrary_manifest_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            outside = Path(folder) / "private.json"
+            outside.write_text("fixture private content")
+            result = subprocess.run([sys.executable, "-I", "-S", "-B", str(COMMAND), "--manifest", str(outside)],
+                                    input="{}", text=True, capture_output=True, cwd=ROOT)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("invalid manifest path", result.stderr)
+            self.assertNotIn("fixture private content", result.stderr)
+            self.assertEqual(result.stdout, "")
+
+    def test_symlinked_manifest_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "scripts").mkdir()
+            (root / "config/release").mkdir(parents=True)
+            command = root / "scripts/release-plan.py"
+            command.write_bytes(COMMAND.read_bytes())
+            outside = root / "private.json"
+            outside.write_text("fixture private content")
+            path = root / "config/release/manifest-v1.json"
+            path.symlink_to(outside)
+            result = subprocess.run([sys.executable, "-I", "-S", "-B", str(command), "--manifest", str(path)],
+                                    input="{}", text=True, capture_output=True, cwd=root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("invalid manifest file", result.stderr)
+            self.assertNotIn("fixture private content", result.stderr)
+            self.assertEqual(result.stdout, "")
 
     def test_candidates_do_not_claim_linux_or_wsl_writes(self):
         for target in ("linux", "wsl"):
@@ -50,8 +109,9 @@ class ReleasePlan(unittest.TestCase):
             self.assertFalse(plan["desktop"]["dock.show-recents"])
             self.assertEqual(plan["repositories"]["skills"], "f37ae64e887a0ed723ded6f1500cd9a0a4c9d569")
             self.assertEqual(plan["skill"]["blob"], "d8d89a3f8e1500d231a0d62504ebe79e78838df5")
-            self.assertNotIn("home:shell", [item["destination"] for item in plan["writes"]])
-            self.assertNotIn("home:ghostty-daily", [item["destination"] for item in plan["writes"]])
+            writes = {item["destination"] for item in plan["writes"]}
+            reserved = {item["destination"] for item in self.request["manifest"]["ownership"] if item["disposition"] == "reserved"}
+            self.assertTrue(writes.isdisjoint(reserved))
 
     def test_wrong_skill_revision_and_blob_are_rejected(self):
         for field, value in (("revision", "56577eb4b77393d01604dbf6bc5c28f2b4c90382"),
@@ -114,16 +174,13 @@ class ReleasePlan(unittest.TestCase):
             self.assertIn("duplicate ownership", result.stderr)
             self.assertEqual(result.stdout, "")
 
-    def test_every_reserved_destination_rejects_becoming_a_write(self):
-        for index, item in enumerate(self.request["manifest"]["ownership"]):
-            if item["disposition"] != "reserved":
-                continue
-            request = copy.deepcopy(self.request)
-            request["manifest"]["ownership"][index]["disposition"] = "write"
-            result = run(request)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("invalid ownership", result.stderr)
-            self.assertEqual(result.stdout, "")
+    def test_host_desktop_values_cannot_change_common_value_type(self):
+        request = copy.deepcopy(self.request)
+        request["manifest"]["desktop"]["laptop"]["dock.show-recents"] = "true"
+        result = run(request)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("invalid desktop value", result.stderr)
+        self.assertEqual(result.stdout, "")
 
     def test_override_allowlist_accepts_only_its_two_values(self):
         for value in (False, True):
