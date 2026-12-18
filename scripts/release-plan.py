@@ -21,6 +21,9 @@ OWNERS = {
     "home:managed-packages": ("home-manager", "write"),
     "system:nix-installer": ("nix-installer", "reserved"),
     "home:skills-daily": ("local", "reserved"),
+    "system:herdr-app-core-lifecycle": ("vendor", "reserved"),
+    "home:chezmoi-other-files": ("chezmoi", "reserved"),
+    "home:vscode-settings-sync": ("existing-owner", "reserved"),
 }
 TARGETS = {
     "laptop": ("laptop-01", "aarch64-darwin", "reference"),
@@ -124,7 +127,8 @@ def validate(request):
         text(name, "capability")
         require(isinstance(cap, dict) and set(cap) in ({"version", "verification", "systems"}, {"version", "verification", "systems", "source", "sha256"}), "invalid capability")
         require(cap["systems"] == ["aarch64-darwin"], "invalid capability systems")
-        text(cap["version"], "version")
+        if cap["version"] is not None:
+            text(cap["version"], "version")
         text(cap["verification"], "verification")
         if "source" in cap:
             text(cap["source"], "source")
@@ -151,6 +155,8 @@ def validate(request):
 
 
 def upstream_status(approved, upstream):
+    if approved is None:
+        return "approved-unresolved"
     if upstream is None:
         return "unobserved"
     if upstream == approved:
@@ -194,6 +200,8 @@ def render(request):
             installed, approved, upstream = request["observed"][name], cap["version"], request["upstream"][name]
             if installed is None:
                 status = "unobserved"
+            elif approved is None:
+                status = "approved-unresolved"
             elif installed != approved:
                 status = "approved-exception" if name in exceptions and exceptions[name]["observed"] == installed else "unexpected-drift"
             elif upstream is None:

@@ -1,4 +1,4 @@
-"""AGE-26 phase 0: the release contract is an offline preview, not activation."""
+"""The release contract is an offline preview, not activation."""
 import copy
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ COMMAND = ROOT / "scripts/release-plan.py"
 
 
 def run(request):
-    return subprocess.run([sys.executable, "-B", str(COMMAND)], input=json.dumps(request),
+    return subprocess.run([sys.executable, "-I", "-S", "-B", str(COMMAND)], input=json.dumps(request),
                           text=True, capture_output=True, cwd=ROOT)
 
 
@@ -92,6 +92,18 @@ class ReleasePlan(unittest.TestCase):
         self.assertEqual(diff["ghostty"]["status"], "unobserved")
         self.assertEqual(diff["herdr-app"]["upstreamStatus"], "newer")
         self.assertEqual(diff["prepare-pr"]["upstreamStatus"], "different-unordered")
+
+    def test_unresolved_approved_version_is_not_reported_as_drift(self):
+        request = copy.deepcopy(self.request)
+        request["operation"] = "diff"
+        request["observed"]["python3"] = "3.13.0"
+        request["upstream"]["python3"] = "3.14.0"
+        result = run(request)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        diff = json.loads(result.stdout)["diff"]["python3"]
+        self.assertIsNone(diff["approved"])
+        self.assertEqual(diff["status"], "approved-unresolved")
+        self.assertEqual(diff["upstreamStatus"], "approved-unresolved")
 
     def test_all_declared_destinations_reject_duplicate_ownership(self):
         for item in self.request["manifest"]["ownership"]:

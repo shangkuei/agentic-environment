@@ -81,21 +81,21 @@
       ]
     },
     "python3": {
-      "version": "nixpkgs-lock-derived-unobserved",
+      "version": null,
       "verification": "evaluate pinned nixpkgs separately",
       "systems": [
         "aarch64-darwin"
       ]
     },
     "jq": {
-      "version": "nixpkgs-lock-derived-unobserved",
+      "version": null,
       "verification": "evaluate pinned nixpkgs separately",
       "systems": [
         "aarch64-darwin"
       ]
     },
     "ripgrep": {
-      "version": "nixpkgs-lock-derived-unobserved",
+      "version": null,
       "verification": "evaluate pinned nixpkgs separately",
       "systems": [
         "aarch64-darwin"
@@ -178,6 +178,21 @@
     {
       "destination": "system:codex-executable",
       "owner": "homebrew",
+      "disposition": "reserved"
+    },
+    {
+      "destination": "system:herdr-app-core-lifecycle",
+      "owner": "vendor",
+      "disposition": "reserved"
+    },
+    {
+      "destination": "home:chezmoi-other-files",
+      "owner": "chezmoi",
+      "disposition": "reserved"
+    },
+    {
+      "destination": "home:vscode-settings-sync",
+      "owner": "existing-owner",
       "disposition": "reserved"
     }
   ],

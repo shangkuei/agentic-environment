@@ -6,18 +6,18 @@ This is a phase 0 preview, not an approved release, installer, activation plan o
 
 ## Run the preview
 
-Supply one JSON request on standard input to `python3 -B scripts/release-plan.py`. The command reads no paths, environment, Git checkout, network, home directory or machine state. It prints sorted JSON to stdout; invalid inputs produce a nonzero status and a diagnostic on stderr without a partial plan. The caller must supply only public, non-sensitive data. Never provide private file contents or their hashes, credentials, account sessions or machine-local state.
+Supply one JSON request on standard input to `python3 -I -S -B scripts/release-plan.py`. The program reads no paths, Git checkout, network, home directory or machine state. Python isolated mode ignores Python-specific environment settings, and `-S` disables all site-package startup hooks. It prints sorted JSON to stdout; invalid inputs produce a nonzero status and a diagnostic on stderr without a partial plan. The caller must supply only public, non-sensitive data. Never provide private file contents or their hashes, credentials, account sessions or machine-local state.
 
 For an entirely illustrative run, use:
 
 ```sh
-python3 -B scripts/release-plan.py < fixtures/release-contract/request.json
+python3 -I -S -B scripts/release-plan.py < fixtures/release-contract/request.json
 ```
 
 The fixture's exception and upstream values illustrate the comparison; they are not an authorization or a current observation. To use a reviewed manifest, construct the request explicitly with that manifest under `manifest`, the actual release's environment commit under `environmentRevision`, the selected target, and the skills revision and Git blob under `skill`. Those are supplied facts; the command does not check a checkout or compute a hash. A subsequent verification process must independently establish that the facts match the selected source. The environment commit belongs to the release record, not the manifest inside it.
 
 Set `operation` to `plan` or `diff`. Both require explicit `observed` and `upstream` mappings for each declared capability; use null when not observed. `plan` lists the selected profile, layer order, known capabilities, hypothetical write destinations and reserved ownership. It never writes those destinations. The layers are an explanation of precedence, not a Nix evaluation or an installer. The local `desktop:dock.show-recents` override changes only the preview's effective value; it never changes the live setting. The laptop preview includes the 12 declared trackpad values, while the Mac Studio preview has only the three shared desktop values. Unknown targets, destinations and override fields or values, conflicting ownership, unsupported schemas and mismatched skill revision or blob fail closed.
 
-`diff` additionally compares observed, approved and upstream values. `status` distinguishes unobserved, unexpected drift, an explicitly recorded matching exception, an upstream difference and a match. `upstreamStatus` independently reports newer, older, equivalent or matching dotted numeric versions; other unequal identifiers are unordered, not automatically newer. Neither a newer value nor a fixture exception authorizes an upgrade, downgrade or activation. An exception in an actual release must be reviewed separately; a fixture exception demonstrates formatting only.
+`diff` additionally compares observed, approved and upstream values. `status` distinguishes unobserved, unresolved approved versions, unexpected drift, an explicitly recorded matching exception, an unobserved upstream, an upstream difference and a match. `upstreamStatus` independently reports newer, older, equivalent or matching dotted numeric versions; other unequal identifiers are unordered, not automatically newer. Neither a newer value nor a fixture exception authorizes an upgrade, downgrade or activation. An exception in an actual release must be reviewed separately; a fixture exception demonstrates formatting only.
 
 The command's destination labels are a bounded preview of this phase, not a complete audit of parent directories, existing writers, synchronizers or real files. No deployment or ownership transfer may rely on it alone. Machine validation, rollback, skill loading and each real handover remain later work.
