@@ -1,4 +1,4 @@
-<!-- source-sha256: 7080a54af5af91cad0b380c2aefad759d1ed2066f33f348b1e1dbd245a17271e -->
+<!-- source-sha256: 3bedb115ec243d437205b8635abf9cf0feb3943f42bd94601377ac948bca7941 -->
 
 # 個人 Agent 環境實作
 
@@ -9,6 +9,8 @@
 ## 日常指令
 
 確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置及 `just review laptop` 審閱啟用候選版本。
+
+PR 事件會讓 GitHub Actions 對該 PR 的 head 提交執行 **PR tests / Offline tests**。託管工作在無特權、隔離外部網路的 Linux 容器內執行 `just test`，使用唯讀的原始碼與可丟棄的測試暫存空間。新工作流程可在加入它的 PR 上執行，但不會替已開啟的 PR 補跑。既有 PR 必須有新的合格事件，且該事件產生的 PR 合併 ref 包含工作流程，才可能啟動測試。
 
 用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
 
