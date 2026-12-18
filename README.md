@@ -8,6 +8,8 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop` followed by `just review laptop` to prepare an activation review.
 
+On pull request activity, GitHub Actions runs **PR tests / Offline tests** against the exact PR head. The hosted job runs `just test` in an unprivileged, network-isolated Linux container with a read-only checkout and disposable fixture storage. A new workflow can run on the PR that introduces it, but it does not backfill a check for existing pull requests. A later eligible event on an existing PR can start a run only if its resulting PR merge ref contains the workflow.
+
 Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
 
 ## Current tool direction
