@@ -1,0 +1,43 @@
+name: PR tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    name: Offline tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI_TEST_IMAGE: agentic-environment-offline-ci:pr
+    steps:
+      - name: Prepare Linux test tools
+        run: |
+          docker build --tag "$CI_TEST_IMAGE" - <<'EOF'
+          FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+          ADD --checksum=sha256:4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz /tmp/just.tar.gz
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git python3 \
+              && tar -xOzf /tmp/just.tar.gz just > /usr/local/bin/just \
+              && chmod 0755 /usr/local/bin/just && rm -rf /tmp/just.tar.gz /var/lib/apt/lists/*
+          EOF
+      - name: Check out the PR head
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run just test against the PR head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          actual_head=$(git rev-parse HEAD)
+          test "$actual_head" = "$EXPECTED_HEAD"
+          printf 'Testing PR head %s\n' "$actual_head"
+          docker run --rm --network none --read-only --user 65534:65534 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/src,readonly" \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --workdir /src --env HOME=/tmp/ci-home \
+            "$CI_TEST_IMAGE" sh -ec 'mkdir "$HOME"; python3 -B scripts/ci-sandbox.test.py; exec just test'
