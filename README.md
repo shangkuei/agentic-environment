@@ -12,6 +12,10 @@ On pull request activity, GitHub Actions runs **PR tests / Offline tests** again
 
 Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
 
+## Offline release preview
+
+The [v1 release contract](docs/release-contract.md) previews candidate profiles and compares explicitly supplied versions without reading a machine or changing its configuration. It does not authorize activation or migrate daily files.
+
 ## Current tool direction
 
 The owner now selects Herdr App with its separate herdr-core/`hc` runtime for agent workspaces, Ghostty for the terminal, Neovim for the terminal IDE and VS Code for the desktop IDE. The [App/CLI trial and ownership record](docs/herdr-app-adoption.md) links the superseding approved specification, the actual same-agent proof and future managed/editor work. The [signed App/Core baseline](docs/herdr-baseline.md) pins rebuild artifacts and defines vendor-runtime/native-lifecycle ownership; its fresh system activation requires a reviewed handoff. The TUI workflow below is the retained accepted baseline, not the new desired agent runtime. This direction does not install or migrate editor configuration by itself.
