@@ -56,3 +56,11 @@ render-planning-service *args:
 # Install the planning CLI from its source checkout.
 install-planning-cli checkout:
     scripts/install-planning-cli.sh "$1"
+
+# Review agent instruction, settings and hook file differences before a switch.
+agents-review:
+    python3 -B scripts/agents-sync.py review
+
+# Check that agent files match their sources and count hooks by installer.
+check-agents:
+    python3 -B scripts/agents-sync.py check

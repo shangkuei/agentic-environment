@@ -2,6 +2,7 @@
 let
   herdrBaseline = import ../lib/herdr-baseline.nix { inherit pkgs; };
 in {
+  imports = [ ./agents.nix ];
   home.username = host.username;
   home.homeDirectory = host.homeDirectory;
   home.stateVersion = "26.05";
