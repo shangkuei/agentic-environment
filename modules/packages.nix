@@ -18,6 +18,8 @@ in
     clang-tools neovim pre-commit prettier shellcheck shfmt yaml-language-server
     age sops socat nmap openvpn bitwarden-cli rbw gomplate go-jsonnet jsonnet-bundler buf protoc-gen-go
     ffmpeg
+    # Nix language tools for the Neovim nix pack (Mason has no nixd).
+    nixd nixfmt statix deadnix
     # Version-sensitive defaults: a project or cluster that needs another version pins it in its
     # own devShell (direnv), which comes first on PATH inside that directory.
     gccVersioned go nodejs pipx pnpm rustup uv
