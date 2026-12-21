@@ -1,4 +1,4 @@
-<!-- source-sha256: 30cf4a07e86b52db49034bd6bab8d4fcf9ed105a2e938a767b88f6421aa34d4e -->
+<!-- source-sha256: 6cea9807e92b91d2ad85d56161352368669cb2b6bf7f2d1e41629ff40c6896ed -->
 
 # 個人 Agent 環境實作
 
@@ -40,7 +40,7 @@ scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio
 
 它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後寫入個人設定（YubiKey 金鑰、Git 身分、SSH）。macOS 不再使用 chezmoi。若缺少被 Git 忽略的 `config/agents/local/`，它會提議從 Vaultwarden 還原這個設定檔的備份；否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。
 
-每個 `hosts/<name>.nix` 都是一個設定檔：flake 會建置該目錄下的所有檔案，新增機器或使用者不需修改 flake。若指定的名稱還沒有檔案，bootstrap 會以 `scripts/new-host.py` 依目前的使用者、家目錄與架構建立一份；請在你的 fork 中提交它。若 repository 不在 `~/dev/shangkuei/` 下，可在主機檔設定 `checkout` 與 `skillsCheckout`。
+每個 `hosts/<name>.nix` 都是一個設定檔：flake 會建置該目錄下的所有檔案，新增機器或使用者不需修改 flake。若指定的名稱還沒有檔案，bootstrap 會以 `scripts/new-host.py` 依目前的使用者、家目錄與架構建立一份；請在你的 fork 中提交它。若 repository 不在 `~/dev/shangkuei/` 下，可在主機檔設定 `checkout` 與 `skillsCheckout`。[新設定檔操作手冊](docs/new-profile.md)涵蓋完整的設定流程，包括 vault 項目、Orca 與檢查，並說明哪些步驟可由 agent 執行。
 
 在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh [host]`（預設 `linux`，建置為 `<host>-<arch>`）會在缺少時安裝同一版 Nix，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
 
