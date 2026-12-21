@@ -14,7 +14,7 @@ in
 {
   home.packages = with pkgs; [
     # Baseline: stable cross-platform tools where any recent version will do.
-    bat bottom chezmoi curl fd gdu gh git delta just lazygit sad watch yq-go
+    bat bottom chezmoi curl fd gdu gh just lazygit sad watch yq-go
     clang-tools neovim pre-commit prettier shellcheck shfmt yaml-language-server
     age sops socat nmap openvpn bitwarden-cli gomplate go-jsonnet jsonnet-bundler buf protoc-gen-go
     ffmpeg

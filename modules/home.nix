@@ -1,6 +1,6 @@
 { pkgs, host, ... }:
 {
-  imports = [ ./agents.nix ./packages.nix ./shell.nix ];
+  imports = [ ./agents.nix ./git.nix ./packages.nix ./shell.nix ];
   home.username = host.username;
   home.homeDirectory = host.homeDirectory;
   home.stateVersion = "26.05";
@@ -10,4 +10,6 @@
     pkgs.ripgrep
   ];
   xdg.enable = true;
+  # Double right-Command opens Orca.
+  home.file.".hammerspoon/init.lua".source = ../config/hammerspoon/init.lua;
 }
