@@ -1,0 +1,57 @@
+[
+  {
+    "target": "~/.claude/CLAUDE.md",
+    "parts": [
+      "preferences.md",
+      "claude-tail.md"
+    ]
+  },
+  {
+    "target": "~/.codex/AGENTS.md",
+    "parts": [
+      "preferences.md"
+    ]
+  },
+  {
+    "target": "~/.gemini/GEMINI.md",
+    "parts": [
+      "preferences.md"
+    ]
+  },
+  {
+    "target": "~/.gemini/settings.json",
+    "parts": [
+      "gemini-settings.json"
+    ]
+  },
+  {
+    "target": "~/.claude/settings.json",
+    "parts": [
+      "local/claude-settings.json"
+    ]
+  },
+  {
+    "target": "~/.codex/hooks.json",
+    "parts": [
+      "local/codex-hooks.json"
+    ]
+  },
+  {
+    "target": "~/.gemini/antigravity-cli/settings.json",
+    "parts": [
+      "local/agy-settings.json"
+    ]
+  },
+  {
+    "target": "~/.gemini/config/hooks.json",
+    "parts": [
+      "local/agy-hooks.json"
+    ]
+  },
+  {
+    "target": "~/.config/zed/settings.json",
+    "parts": [
+      "zed-settings.json"
+    ]
+  }
+]

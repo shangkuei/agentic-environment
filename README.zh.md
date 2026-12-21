@@ -1,4 +1,4 @@
-<!-- source-sha256: 673076a4d9a022d14a8136b58e967e7285e24c85f0f4f08ed08eb537531c079f -->
+<!-- source-sha256: 30cf4a07e86b52db49034bd6bab8d4fcf9ed105a2e938a767b88f6421aa34d4e -->
 
 # 個人 Agent 環境實作
 
@@ -8,11 +8,11 @@
 
 ## 日常指令
 
-確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置及 `just review laptop` 審閱啟用候選版本。
+確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build`、`just review`、`just activate` 建置、審閱並啟用這台 Mac 的設定檔（`AGENTIC_ENVIRONMENT_PROFILE`，例如 `shangkuei-air`；第一次啟用前請明確指定），每個指令都會逐步顯示進度。
 
 PR 事件會讓 GitHub Actions 對該 PR 的 head 提交執行 **PR tests / Offline tests**。託管工作在無特權、隔離外部網路的 Linux 容器內執行 `just test`，使用唯讀的原始碼與可丟棄的測試暫存空間。新工作流程可在加入它的 PR 上執行，但不會替已開啟的 PR 補跑。既有 PR 必須有新的合格事件，且該事件產生的 PR 合併 ref 包含工作流程，才可能啟動測試。
 
-用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
+用 `just update` 把 nixpkgs、nix-darwin 與 Home Manager 移到各自發布分支的最新 commit，建置並列出套件變更；commit 後再執行 `just review`。用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示；Nix 輸入有新版本時會提示執行 `just update`。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
 
 ## 離線版本預覽
 
@@ -20,64 +20,39 @@ PR 事件會讓 GitHub Actions 對該 PR 的 head 提交執行 **PR tests / Offl
 
 ## 工具方向
 
-擁有者選定 Herdr App 搭配獨立的 herdr-core／`hc` 作為 agent 工作環境，Ghostty 作為終端機，Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。[App／CLI 試驗與權責紀錄](docs/herdr-app-adoption.md)連到核定規格、同一個 agent 的實測證據，以及受管安裝和編輯器基線的後續工作。[已簽署的 App／Core 基線](docs/herdr-baseline.md)固定可重建的產物，界定供應商執行環境及原生生命週期的權責。新的系統啟用須依審閱後的交接執行。下方 TUI 工作流程是已通過驗收的歷史基線。編輯器配置的安裝與遷移有獨立工作。
+Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity CLI（`agy`），Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。Herdr App／Core、它的 TUI 工作台、Ghostty、Rex 和 Infinitary 已於 2026-12-21 退役；先前的證據保留在 Git 歷史和 context repo。
 
-## 已開始的 macOS 工作
+## Agent 設定
 
-本儲存庫已有固定版本的 nix-darwin 與 Home Manager 來源、筆電及預定的 Mac Studio profile、以雜湊驗證的 Herdr TUI 初始安裝、獨立啟動的 Ghostty／Herdr 配置，以及隔離的代表性 Codex 任務。macOS 和 Sites 規劃服務並行。
+[`config/agents/`](config/agents/README.md) 保存所有 agent 共用的全域指示，並列出全機的指示、設定和 hook 檔案。Home Manager 連結 engineering-skills 的 agent 和 skill，並在啟用時以受保護的複本寫入這些檔案。switch 前執行 `just agents-review`，逐一查看差異並決定寫入、跳過或收回；`just check-agents` 回報目前狀態。
 
-此處記錄的筆電驗收版本是 `2bb7097d0c29ef83c715a178d67025f0838cedc2`。當時已驗證安裝器管理的 Nix 2.35.4 與 daemon、系統和 Home Manager 連結、實際 shell 命令，以及 15 項選定桌面偏好的值與型別。使用者確認桌面行為符合原有習慣。當時的 chezmoi shell 修正保留工具順序並停用 tmux 自動啟動，仍可手動開啟 tmux 或使用既有工作階段。後續變更見[最新觀察](../agentic-environment-context/docs/current-state.zh.md)。
-
-用獨立版本化 profile 啟動前景 Ghostty 工作台後，曾進入受管 Herdr 的一般 zsh 面板，且當時未啟動 tmux。同一面板中的新 Codex 任務通過五項受保護測試，並返回原 shell。擁有者目視確認該具名工作台顯示預期的 Herdr。已驗收的是上述筆電範圍。Mac Studio 調查與重現、日常設定交接及完整兩台 Mac 驗收仍各自處理。後續啟動器及文件提交未切換已啟用的 Nix 版本。
-
-## 執行已準備的流程
-
-在這個 checkout 執行：
-
-```sh
-just bootstrap-herdr-tui
-just check-mac --bootstrap-only
-just workbench
-```
-
-啟動器開啟獨立的前景 Ghostty，停用預設配置載入，使用每次有不同標題的版本化 profile 副本和具名 Herdr 工作階段。它確認 Ghostty 進入、Herdr 執行檔與工作階段相符、一般 zsh 面板具有真實 TTY 且無 TMUX 後，才回傳 `WORKBENCH_READY`。背景啟動會被拒絕，等待逾時會保留紀錄供診斷。日常 Ghostty 配置繼續由 chezmoi 管理。執行用副本和紀錄放在已忽略的 `.runs/`，初始安裝的執行檔放在 `.bootstrap/`。啟動器優先使用 PATH 上的受管 `herdr`，其次用固定版本的初始安裝執行檔。
-
-執行代表性的真實 agent 任務：
-
-```sh
-just workbench --acceptance
-```
-
-流程從 `fixtures/title-normalization` 複製隔離的 Git 測試案例。Codex 在真實 Herdr 面板中實作指定函式，再執行既有五項檢查。runner 記錄起始及最終結束碼，並核對測試檔。此流程須在 Herdr 中執行。`--acceptance` 先驗證普通面板已準備，再送出任務並回報 `TASK_SUBMITTED`。完成結果另記在 `task-result.json`。每次執行有一份任務紀錄，普通 shell 保持可用。目視驗收另行記錄。
+個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從這個設定檔的 Vaultwarden 項目 `git-identity/<profile>` 與 `ssh/<profile>` 寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。每個 vault 項目只屬於一個設定檔，名稱為 `<item>/<profile>`（例如 `ssh/shangkuei-air`）；設定檔之間不共用項目，但值可以相同。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串，從 `<item>/<profile>` 填入。不需 switch 時可執行 `just local-settings` 重新寫入；`just yubikey-keys` 會從 YubiKey 下載常駐 SSH 金鑰。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb/<profile>` 登入項目掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。Orca 的偏好設定以每個設定檔一份快照存在 `config/orca/`。Orca 沒有設定用的 CLI，所以啟用時只回報差異；`just orca-review` 以 diff 顯示差異，並逐項讓你把 Orca 的值匯入快照，或告訴你在 Orca 的哪裡改成 repo 的值。
 
 ## 初始安裝與啟用 Nix
 
 筆電在初次啟用、PATH 修正及桌面設定啟用後運行 `2bb7097…`。使用者 shell 已完成精準修正。安裝器與歷史交接紀錄只在各自適用的狀態使用。shell 修正提交為 `a434ab6…`，依 2026-11-23 的選擇使用未簽署本機提交，無需 sudo。 [實際 shell 相容性紀錄](docs/shell-path-compatibility.md)
 
-在新主機的終端機執行[初始安裝精靈](scripts/bootstrap-nix-macos.sh)：
+在新主機先安裝 Xcode Command Line Tools（`xcode-select --install`），把本儲存庫 clone 到 `~/dev/shangkuei/agentic-environment`，再於自己的終端機執行 [macOS 初始安裝](scripts/bootstrap-macos.sh)：
 
 ```sh
-scripts/bootstrap-nix-macos.sh
+scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio，或新的主機名稱
 ```
 
-先審閱固定版本的安裝器及影響範圍，再把密碼直接交給 `sudo`，確認官方安裝計畫，最後驗證 Nix。安裝器固定為 NixOS/nix-installer 2.35.4，且核對發布雜湊。它建立 Nix store、建置使用者與 daemon，保留解除安裝紀錄，停用修改使用者 profile。此流程的範圍為 Nix 安裝及驗證，系統配置另行啟用。
+它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後寫入個人設定（YubiKey 金鑰、Git 身分、SSH）。macOS 不再使用 chezmoi。若缺少被 Git 忽略的 `config/agents/local/`，它會提議從 Vaultwarden 還原這個設定檔的備份；否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。
 
-完成上述人工步驟後：
+每個 `hosts/<name>.nix` 都是一個設定檔：flake 會建置該目錄下的所有檔案，新增機器或使用者不需修改 flake。若指定的名稱還沒有檔案，bootstrap 會以 `scripts/new-host.py` 依目前的使用者、家目錄與架構建立一份；請在你的 fork 中提交它。若 repository 不在 `~/dev/shangkuei/` 下，可在主機檔設定 `checkout` 與 `skillsCheckout`。
 
-```sh
-just build laptop
-```
+在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh [host]`（預設 `linux`，建置為 `<host>-<arch>`）會在缺少時安裝同一版 Nix，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
 
-建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review laptop` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
+建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review shangkuei-air` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
 
 ## 設定權責
 
 - NixOS 安裝器管理 Nix 版本、daemon、建置使用者及 `/etc/nix/nix.conf`。
 - nix-darwin 管理已審閱的系統層，以及明確選定的桌面與系統偏好。
-- Home Manager 管理初始使用者套件、專用驗證目標，以及候選版本啟用後不可變的 App／Core 重建與程式 profile。
-- Herdr 的簽署供應商安裝與更新流程管理 App／Core 執行檔及原生按需生命週期。 [基線操作](docs/herdr-baseline.md)
-- Homebrew 負責 Codex。候選 nix-darwin 宣告要求 cask 存在，啟用時停用升級和清理。
-- 既有 chezmoi 或使用者來源管理目前的 shell、日常 Ghostty、Hammerspoon、其他 Homebrew 套件及更新、VS Code 與 agent 憑證，逐項確認後再交接。
+- Home Manager 管理使用者套件、zsh、Git、SSH、Hammerspoon、編輯器（Neovim、Zed、VS Code 格式化工具）、engineering-skills 的 agent 和 skill 連結，以及受保護的 agent 指示、設定和 hook 檔案。
+- Homebrew 安裝 App、字型、`openssh` 與 `code-cli`；nix-darwin 宣告它們必須存在，啟用時不升級、不清理。Orca 沒有 cask，維持由它自己的安裝程式管理。
+- chezmoi：自 2026-12-21 起在 macOS 上不再管理任何檔案，仍服務 Linux 與 Windows。agent 憑證留在各自的 app。
 
 詳細資料見[桌面基線與檢查](docs/desktop-baseline.md)、[權責表](docs/configuration-ownership.md)、[已驗證的安裝來源](docs/bootstrap-sources.md)及[首次執行證據](docs/macos-start-evidence.md)。來源與結構決策見[專案背景](../agentic-environment-context/docs/context.zh.md)、[Mac 規格](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md)與[驗收條件](../agentic-environment-context/docs/validation/phase-1.md)。
 

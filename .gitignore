@@ -5,3 +5,6 @@ result-*
 __pycache__/
 *.pyc
 .DS_Store
+config/agents/local/
+config/git/local.env
+config/local.env

@@ -31,11 +31,13 @@ python3 - "$ACTIVATION_REVIEW" <<'PY'
 import json, pathlib, subprocess, sys
 receipt = pathlib.Path(sys.argv[1]).resolve(strict=True)
 review = json.loads(receipt.read_text())
-subprocess.run([sys.executable, "scripts/review-nix-activation.py", "laptop", "--verify-receipt", str(receipt)], check=True)
+subprocess.run([sys.executable, "scripts/review-nix-activation.py", "shangkuei-air", "--verify-receipt", str(receipt)], check=True)
 subprocess.run(["/usr/bin/sudo", review["nixEnvExecutable"], "-p", "/nix/var/nix/profiles/system", "--set", review["closure"]], check=True)
 subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
 PY
 ```
+
+`just activate` runs these same three steps for this Mac's profile (`AGENTIC_ENVIRONMENT_PROFILE`, set by nix-darwin; name it, e.g. `just activate shangkuei-air`, before the first activation) (verify, set the profile, activate) and prints each one.
 
 If activation fails after setting the generation, retain its output and inspect the specific failure before retrying. Do not substitute a rebuild from newer source or bypass an unknown-file guard. This procedure is deliberately bound to the reviewed destination and previous active-system state, so a successful activation invalidates that receipt for subsequent use.
 
@@ -48,6 +50,6 @@ The selected [desktop baseline](desktop-baseline.md) adds exactly fifteen alread
 
 ## Herdr App/Core rebuild-profile candidate — 2026-11-23
 
-The [signed baseline](herdr-baseline.md) adds two non-forced Home Manager files under `.config/agentic-environment/`: the artifact manifest with Nix archive dependencies and the selected program declaration. It retains the five existing Home Manager files and fifteen accepted desktop values; the pinned desktop module can restart Dock again during system activation. It also enables nix-darwin's Homebrew integration for exactly the already-installed `codex` cask, with `HOMEBREW_NO_AUTO_UPDATE=1`, `--no-upgrade` and no cleanup. Unrelated packages and the vendor App/Core update/service owners remain unchanged. No runtime bundle or active agent is replaced by this activation.
+The signed Herdr baseline (retired on 2026-12-21; see Git history) added two non-forced Home Manager files under `.config/agentic-environment/`: the artifact manifest with Nix archive dependencies and the selected program declaration. It retains the five existing Home Manager files and fifteen accepted desktop values; the pinned desktop module can restart Dock again during system activation. It also enables nix-darwin's Homebrew integration for exactly the already-installed `codex` cask, with `HOMEBREW_NO_AUTO_UPDATE=1`, `--no-upgrade` and no cleanup. Unrelated packages and the vendor App/Core update/service owners remain unchanged. No runtime bundle or active agent is replaced by this activation.
 
 The candidate needs a fresh clean-source build and destination review. Its exact revision/closure/receipt hash are handed off in the context evidence after those checks; old receipts are invalid. The two new target paths must be absent, and the other five must be proven owned by the active generation. The explicit App configuration remains outside Home Manager; the helper only retains identical or creates absent selected content. After activation verify seven exact managed-file targets, the selected signed versions, existing agent identity/PIDs, shell paths and typed desktop settings. Fresh Studio installation and physical logout/reboot checks remain separate.

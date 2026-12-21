@@ -9,9 +9,20 @@ import argparse, datetime, hashlib, json, os, plistlib, re, shlex, shutil, stat,
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("profile", choices=["laptop", "mac-studio"], nargs="?", default="laptop")
+parser.add_argument("profile", nargs="?", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"))
 parser.add_argument("--verify-receipt", type=Path, help="Refuse source, closure or destination drift from a prior clean receipt")
+parser.add_argument("--json", action="store_true", help="print the summary as JSON instead of text")
 args = parser.parse_args()
+if not args.profile or not (ROOT / "hosts" / f"{args.profile}.nix").is_file():
+    parser.error(f"name a profile from hosts/ (got {args.profile!r}; AGENTIC_ENVIRONMENT_PROFILE is set after the first activation)")
+STAGES = 6
+def step(number, text):
+    """Progress goes to stderr so stdout stays the result; under activate.py it is a sub-step."""
+    if os.environ.get("AGENTIC_SUBSTEPS"):
+        print(f"    \033[36m-> [{number}/{STAGES}]\033[0m {text}", file=sys.stderr, flush=True)
+    else:
+        print(f"\033[1;36m==> [{number}/{STAGES}] {text}\033[0m", file=sys.stderr, flush=True)
+step(1, f"Evaluating the {args.profile} configuration")
 closure = (ROOT / f"result-{args.profile}").resolve(strict=True)
 if not str(closure).startswith("/nix/store/"):
     raise SystemExit("Expected a built Nix store closure")
@@ -48,6 +59,7 @@ config = evaluate(".config", 'config: { primaryUser = config.system.primaryUser;
 evaluated_closure = evaluate(".system.outPath")
 if evaluated_closure != str(closure):
     raise SystemExit("Built result differs from evaluated checkout; rebuild before reviewing")
+step(2, "Reading current desktop preferences")
 completed = subprocess.run([sys.executable, str(ROOT / "scripts/check-desktop.py"), "--profile", args.profile, "--observe"], cwd=ROOT, text=True, capture_output=True, timeout=60)
 if completed.returncode:
     try:
@@ -74,22 +86,31 @@ if active_link.is_symlink():
             active_files = (Path(generation.group(1)) / "home-files").resolve(strict=True)
             if str(active_files).startswith("/nix/store/") and active_files.name.endswith("-home-manager-files"):
                 active_context["homeFiles"] = str(active_files)
+step(3, "Comparing Home Manager files with the active generation")
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
-# Review Brew effects separately from Home Manager. The declared cask is already
-# installed on this host; activation must not update, upgrade or clean packages.
+# Review Brew effects separately from Home Manager. Activation may install a missing selected
+# formula or cask but must not update, upgrade or clean packages. Keep in step with modules/darwin.nix.
+SELECTED_BREWS = ["code-cli", "openssh"]
+SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code", "codex",
+                  "hammerspoon", "visual-studio-code", "zed",
+                  "bitwarden", "discord", "google-chrome", "notion", "docker-desktop",
+                  "font-fira-code-nerd-font", "font-jetbrains-mono-nerd-font", "font-meslo-lg-nerd-font",
+                  "vlc", "yubico-authenticator"]
+SELECTED_BREWFILE = sorted([f'brew "{name}", trusted: true' for name in SELECTED_BREWS] +
+                           [f'cask "{name}", trusted: true' for name in SELECTED_CASKS])
+step(4, "Checking Homebrew formulas and casks against the allowlist")
 homebrew = evaluate(".config.homebrew", 'h: { inherit (h) enable brews casks taps masApps caskArgs onActivation; }')
 homebrew_effects = {"configuration": homebrew}
 if homebrew["enable"]:
     policy = homebrew["onActivation"]
     selected = homebrew["casks"]
-    if (homebrew["brews"] or homebrew["taps"] or homebrew["masApps"] or
-        len(selected) != 1 or selected[0]["name"] != "codex" or
-        selected[0]["brewfileLine"] != 'cask "codex", trusted: true' or
+    if (homebrew["taps"] or homebrew["masApps"] or
+        sorted(entry["brewfileLine"] for entry in homebrew["brews"] + selected) != SELECTED_BREWFILE or
         any(value is not None for value in homebrew["caskArgs"].values()) or
         policy["autoUpdate"] or policy["upgrade"] or policy["cleanup"] != "none" or
         policy["extraEnv"] or policy["extraFlags"]):
-        raise SystemExit("Homebrew effects exceed the selected Codex-only policy")
+        raise SystemExit("Homebrew effects exceed the selected cask policy")
     brew_text = evaluate(".config.system.activationScripts.homebrew.text")
     if brew_text not in activate:
         raise SystemExit("Built activation differs from evaluated Homebrew commands")
@@ -100,19 +121,24 @@ if homebrew["enable"]:
     contents = brewfile.read_text()
     entries = [line.strip() for line in contents.splitlines()
                if line.strip() and not line.lstrip().startswith("#")]
-    if entries != ['cask "codex", trusted: true']:
-        raise SystemExit("Generated Brewfile exceeds the selected Codex-only policy")
+    if sorted(entries) != SELECTED_BREWFILE:
+        raise SystemExit("Generated Brewfile exceeds the selected cask policy")
     brew = Path("/opt/homebrew/bin/brew")
-    installed = subprocess.run([str(brew), "list", "--cask", "--versions", "codex"],
+    installed = subprocess.run([str(brew), "list", "--cask", "--versions", *SELECTED_CASKS],
                                env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
                                text=True, capture_output=True, timeout=30)
-    if installed.returncode or not installed.stdout.strip().startswith("codex "):
-        raise SystemExit("Expected existing Homebrew Codex; review installation separately")
+    present = {line.split()[0] for line in installed.stdout.splitlines() if line.strip()}
+    formulas = subprocess.run([str(brew), "list", "--formula", "--versions", *SELECTED_BREWS],
+                              env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
+                              text=True, capture_output=True, timeout=30)
+    present_brews = {line.split()[0] for line in formulas.stdout.splitlines() if line.strip()}
     homebrew_effects.update({"activationText": brew_text,
                             "activationSha256": hashlib.sha256(brew_text.encode()).hexdigest(),
                             "brewfile": str(brewfile), "brewfileContents": contents,
                             "brewfileSha256": hashlib.sha256(brewfile.read_bytes()).hexdigest(),
-                            "installedCask": installed.stdout.strip(),
+                            "installedCasks": installed.stdout.strip(),
+                            "casksToInstall": [name for name in SELECTED_CASKS if name not in present],
+                            "brewsToInstall": [name for name in SELECTED_BREWS if name not in present_brews],
                             "brewExecutable": metadata(brew),
                             "codexExecutable": metadata("/opt/homebrew/bin/codex")})
 # Verify plist payload types and exact keys, not just command text. The generated
@@ -135,6 +161,7 @@ expected_commands = {(x["domain"], x["key"]): (x["expectedValue"], x["expectedTy
 if actual_commands != expected_commands or len(desktop_commands) != len(expected_commands):
     raise SystemExit("Generated defaults commands differ from approved keys/types")
 desktop_restarts = [line.strip() for line in user_defaults_text.splitlines() if "killall" in line]
+step(5, "Inventorying /etc, SSH host keys and protected paths")
 known = {}
 block = re.search(r"declare -A etcSha256Hashes=\(\n(.*?)\n\)", activate, re.S)
 if block:
@@ -154,9 +181,9 @@ for item in files:
     destination = metadata(home / item["target"])
     owned = bool(active_context["homeFiles"] and destination.get("type") == "symlink" and destination.get("target") == str(Path(active_context["homeFiles"]) / item["target"]))
     hm.append({**item, "destination": destination, "ownedByActiveGeneration": owned})
-preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan", ".config/herdr-app/programs.json", ".config/herdr-app/settings.json", ".config/herdr-core/config.toml"]]
+preserved = [metadata(home / name) for name in [".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan"]]
 special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
-special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
+special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), f"/nix/var/nix/profiles/per-user/{config['primaryUser']}/home-manager"]]
 special += [metadata("/etc/" + item["relative"] + ".before-nix-darwin") for item in etc]
 # Private host-key contents are never read or hashed; presence/size is sufficient.
 ssh_keys = []
@@ -188,6 +215,7 @@ report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable
           "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
           "safeActivationDryRun": False, "safeCheckEvidence": "../agentic-environment-context/.scratch/macos-environment-baseline/evidence/2026-11-19-nix-check-safety.json",
           "scope": "Read-only generated effects/destination inventory; reviewed target activation and full Mac acceptance remain pending"}
+step(6, "Verifying against the receipt" if args.verify_receipt else "Writing the review receipt")
 if args.verify_receipt:
     expected = json.loads(args.verify_receipt.read_text())
     if expected["gitDirty"] or report["gitDirty"]:
@@ -202,4 +230,26 @@ if args.verify_receipt:
 run.mkdir(parents=True)
 (run / "review.json").write_text(json.dumps(report, indent=2) + "\n")
 (ROOT / ".runs/nix-activation-review-latest").write_text(str(run / "review.json") + "\n")
-print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homebrewPolicy": homebrew_effects, "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))
+summary = {"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homebrewPolicy": homebrew_effects, "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}
+if args.json:
+    print(json.dumps(summary, indent=2))
+    raise SystemExit(0)
+blockers = summary["unrecognizedEtcCollisions"] + summary["homeManagerUnknownCollisions"]
+lines = [
+    f"Source        {report['gitRevision'][:12]}{' (dirty)' if report['gitDirty'] else ''}",
+    f"Active system {active_context['closure'] or 'none (first activation)'}",
+    f"New system    {closure}",
+    f"Home Manager  {len(hm)} files, {len(summary['homeManagerExistingTargets'])} already present",
+    f"/etc          {len(etc)} files",
+    f"Homebrew      install casks: {', '.join(homebrew_effects.get('casksToInstall') or []) or 'none'}; formulas: {', '.join(homebrew_effects.get('brewsToInstall') or []) or 'none'}",
+    f"Desktop       {len(desktop_commands)} preference writes",
+    f"Receipt       {run / 'review.json'}",
+]
+print("\n".join(lines))
+if blockers or not protected_clear or report["gitDirty"]:
+    print("\nBLOCKED: " + "; ".join(filter(None, [
+        "collisions: " + ", ".join(blockers) if blockers else "",
+        "a protected path would be taken over" if not protected_clear else "",
+        "commit the source first" if report["gitDirty"] else ""])))
+    raise SystemExit(1)
+print("\nReady. Activate with: just activate " + args.profile)

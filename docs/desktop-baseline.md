@@ -7,8 +7,8 @@ On 2026-11-23 the owner selected preservation of current laptop habits. Per-key 
 | Scope / owner | Source | Declared values |
 | --- | --- | --- |
 | Intended shared baseline / nix-darwin | `config/desktop/shared.nix` | Dock recent-app section disabled; icon size plist real `43.0`; Finder column view `clmv` |
-| Laptop trackpad overrides / nix-darwin | `hosts/laptop.nix` | Built-in domain: Clicking integer 0, Dragging integer 0, right click true, three-finger drag false, three-finger tap integer 0, first/second click thresholds integer 1 |
-| Laptop Bluetooth trackpad preferences / nix-darwin | `hosts/laptop.nix` | Same observed first five values; thresholds were unset and are excluded |
+| Laptop trackpad overrides / nix-darwin | `hosts/shangkuei-air.nix` | Built-in domain: Clicking integer 0, Dragging integer 0, right click true, three-finger drag false, three-finger tap integer 0, first/second click thresholds integer 1 |
+| Laptop Bluetooth trackpad preferences / nix-darwin | `hosts/shangkuei-air.nix` | Same observed first five values; thresholds were unset and are excluded |
 | Inherited preferences / macOS | No new declaration | All six observed keyboard/global keys, other unset Dock/Finder keys and the two Bluetooth thresholds |
 | Existing shell, Hammerspoon, VS Code, default Ghostty | Existing chezmoi/user owners | No takeover in this change |
 
@@ -21,8 +21,8 @@ The 17 initially unset keys remain explicitly outside this setting ownership. La
 ## Read-only checks and activation boundary
 
 ```sh
-python3 scripts/check-desktop.py --profile laptop
-python3 scripts/check-desktop.py --profile laptop --compare-snapshot .runs/20261123T041901Z-desktop-observation/receipt.json
+python3 scripts/check-desktop.py --profile shangkuei-air
+python3 scripts/check-desktop.py --profile shangkuei-air --compare-snapshot .runs/20261123T041901Z-desktop-observation/receipt.json
 ```
 
 The helper reads only the allowlist; its default mode verifies current stored values and plist types, and records remaining keys as unmanaged. `--observe` reports explicit current-to-desired deltas for pre-activation review without requiring equality; malformed values or selected read failures still fail. `--compare-snapshot` additionally refuses any declaration not stored with that same type/value in the approved observation. An unsupported or duplicate declaration fails rather than silently escaping the check. `--snapshot-only` captures the same bounded observations without Nix evaluation.

@@ -1,18 +1,4 @@
 {
-  "herdr": {
-    "version": "0.9.5",
-    "source": "https://herdr.dev/latest.json",
-    "assets": {
-      "aarch64-darwin": {
-        "url": "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-aarch64",
-        "sha256": "fb77c2232a05a8035421382c894392f4174e4e38a18e48af3dd0290157c3a7e2"
-      },
-      "x86_64-darwin": {
-        "url": "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-x86_64",
-        "sha256": "5fb0a908ec7f6745e3e245738b06bfad56c46391c391ab3c0955fbead01f1369"
-      }
-    }
-  },
   "nix-installer": {
     "version": "2.35.4",
     "source": "https://api.github.com/repos/NixOS/nix-installer/releases/tags/2.35.4",
@@ -20,13 +6,37 @@
       "aarch64-darwin": {
         "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-aarch64-darwin",
         "sha256": "42cb8b257ace0bce5a5ee0d5bc36af47a6887004c00e8801940112c6e37beca3"
+      },
+      "x86_64-linux": {
+        "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-x86_64-linux",
+        "sha256": "60f39200fc2690bcf4da7ba3f8b2e4dee0118f487bc9f41cd4e153d1a02dce77"
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-aarch64-linux",
+        "sha256": "4f02039533e0912cb5e6f819a2abcac87d78e19b76e377c2ee98e5ec10402341"
+      }
+    }
+  },
+  "homebrew": {
+    "version": "7.0.21",
+    "source": "https://api.github.com/repos/Homebrew/brew/releases/tags/7.0.21",
+    "assets": {
+      "aarch64-darwin": {
+        "url": "https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.pkg",
+        "file": "Homebrew.pkg",
+        "sha256": "e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b"
+      },
+      "x86_64-darwin": {
+        "url": "https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.pkg",
+        "file": "Homebrew.pkg",
+        "sha256": "e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b"
       }
     }
   },
   "nix-inputs": {
     "nixpkgs": {
       "release": "nixpkgs-26.05-darwin",
-      "rev": "f4244ef33645badc8157562b5e80748929b396c2"
+      "rev": "b0d2254668e0c2a844b4fdfbcc1706d2f204f75f"
     },
     "nix-darwin": {
       "release": "nix-darwin-26.05",
@@ -34,7 +44,7 @@
     },
     "home-manager": {
       "release": "release-26.05",
-      "rev": "5643e73425b85ac359ba2aaf83deae8ce1cd7968"
+      "rev": "8427ce843886296bcba163ed3c6ed4368a676362"
     }
   }
 }
