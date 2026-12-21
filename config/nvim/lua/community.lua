@@ -20,9 +20,11 @@ return {
   { import = "astrocommunity.pack.yaml" },
   -- Scripts and backends
   { import = "astrocommunity.pack.bash" },
+  { import = "astrocommunity.pack.cpp" },
   { import = "astrocommunity.pack.go" },
   { import = "astrocommunity.pack.golangci-lint" },
   { import = "astrocommunity.pack.lua" },
+  { import = "astrocommunity.pack.ps1" },
   { import = "astrocommunity.pack.python" },
   { import = "astrocommunity.pack.rust" },
   -- Web and databases
@@ -34,6 +36,7 @@ return {
   -- Docs and data
   { import = "astrocommunity.pack.json" },
   { import = "astrocommunity.pack.markdown" },
+  { import = "astrocommunity.pack.proto" },
   { import = "astrocommunity.pack.toml" },
 
   -- Git
