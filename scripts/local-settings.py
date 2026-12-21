@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,6 +35,7 @@ KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"S
 DEFAULT_ALLOWED_SIGNERS = "~/.ssh/allowed_signers"
 # Names offered for AGENT_PREFERENCES; --ask runs from a checkout, where this folder exists.
 PREFERENCES = Path(__file__).resolve().parents[1] / "config/agents/preferences"
+NO_PREFERENCES = "none"   # the picker's entry for selecting nothing
 # Prompts for --ask, in the order a new user fills them in.
 QUESTIONS = [
     ("GIT_USER_NAME", "Git name"),
@@ -135,13 +137,52 @@ def agent_keys(values):
     return "".join(expand(path) + "\n" for path in values.get("SSH_AGENT_KEYS", "").split())
 
 
-def ask(values, read=input):
-    """Prompt for each value, keeping the current one on an empty answer."""
+def preference_choices(folder=PREFERENCES):
+    """(name, its first rule) for each optional agent preference."""
+    rows = []
+    for path in sorted(folder.glob("*.md")):
+        rule = next((line[2:] for line in path.read_text().splitlines() if line.startswith("- ")), "")
+        rows.append((path.stem, rule))
+    return rows
+
+
+def pick_preferences(current, choices, run=subprocess.run):
+    """Multi-select in fzf with the current names already ticked.
+
+    Returns the new space-separated value ("" for none), or None to keep the current one."""
+    chosen = current.split()
+    lines = [f"{NO_PREFERENCES}\tselect nothing"] + [f"{name}\t{rule}" for name, rule in choices]
+    # fzf positions count from 1 and the "none" entry is first, so choice i is at i + 2.
+    ticks = "+".join(f"pos({index + 2})+select" for index, (name, _) in enumerate(choices) if name in chosen)
+    command = ["fzf", "--multi", "--layout=reverse", "--height=~50%", "--delimiter=\t", "--prompt=Agent preferences> ",
+               "--header=Tab: tick or untick   Enter: save   Esc: keep the current choice"]
+    if ticks:
+        command.append(f"--bind=start:{ticks}+first")
+    result = run(command, input="\n".join(lines) + "\n", stdout=subprocess.PIPE, text=True)
+    if result.returncode != 0:   # Esc, Ctrl-C or no match
+        return None
+    picked = {line.split("\t", 1)[0] for line in result.stdout.splitlines()}
+    if NO_PREFERENCES in picked:
+        return ""
+    return " ".join(name for name, _ in choices if name in picked)
+
+
+def ask(values, read=input, pick=None):
+    """Prompt for each value, keeping the current one on an empty answer. In a terminal with fzf,
+    the agent preferences are ticked in a list instead of typed."""
+    if pick is None and sys.stdin.isatty() and shutil.which("fzf"):
+        pick = pick_preferences
     answers = dict(values)
-    available = ", ".join(sorted(path.stem for path in PREFERENCES.glob("*.md"))) or "none found"
+    choices = preference_choices()
+    available = ", ".join(name for name, _ in choices) or "none found"
     for key, label in QUESTIONS:
-        label = label.format(available=available)
         current = values.get(key, "")
+        if key == "AGENT_PREFERENCES" and pick and choices:
+            picked = pick(current, choices)
+            if picked is not None:
+                answers[key] = picked
+            continue
+        label = label.format(available=available)
         answer = read(f"{label}{f' [{current}]' if current else ''}: ").strip()
         if answer:
             answers[key] = answer
