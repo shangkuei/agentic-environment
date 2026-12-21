@@ -136,11 +136,11 @@ class AgentsSync(unittest.TestCase):
     def test_check_counts_hook_commands_by_installer(self):
         (self.config / "local" / "settings.json").write_text(json.dumps({"hooks": {"Stop": [{"hooks": [
             {"command": "sh ~/.orca/agent-hooks/claude-hook.sh"},
-            {"command": "rex __internal session-start"}]}]}}))
+            {"command": "my-hook.sh"}]}]}}))
         self.run_sync("apply")
         code, out = self.run_sync("check")
         self.assertEqual(code, 0)
-        self.assertIn("Orca 1, rex 1", out)
+        self.assertIn("Orca 1, other 1", out)
 
 
 if __name__ == "__main__":

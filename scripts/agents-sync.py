@@ -2,7 +2,7 @@
 """Review and apply the machine-wide agent files listed in config/agents/targets.json.
 
 Each target's source is its parts joined in order. Targets are copied, not linked, because
-Orca, rex and the agents themselves rewrite them.
+Orca and the agents themselves rewrite them.
 
   review  Show each difference. For a target changed since the last write, ask to write the
           source, skip, or import the live file into the source. Saves the decision.
@@ -34,7 +34,7 @@ DECIDED_WRITE = "decided: write"
 DECIDED_SKIP = "decided: skip"
 PENDING = "pending review"
 
-HOOK_INSTALLERS = (("orca", "Orca"), ("rex ", "rex"), ("herdr-app", "Herdr App mod"))
+HOOK_INSTALLERS = (("orca", "Orca"),)
 
 
 class Target:
