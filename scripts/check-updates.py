@@ -99,17 +99,15 @@ def scan():
     tools = local["installedTools"]
     tasks = {}
     releases = {
-        "Herdr App": ("herdrApp", "https://releases.herdr.dev/app/latest.json", "version"),
-        "Herdr Core": ("herdrCore", "https://releases.herdr.dev/core/latest.json", "version"),
-        "Herdr TUI": ("herdrTui", pins["herdr"]["source"], "version"),
         "Nix installer": ("nixInstallerVersion", "https://api.github.com/repos/NixOS/nix-installer/releases/latest", "tag_name"),
-        "Codex": ("homebrewCodexObservation", "https://formulae.brew.sh/api/cask/codex.json", "version"),
     }
     for name, (key, url, field) in releases.items():
         item = comparison[key]
         tasks[name] = lambda item=item, url=url, field=field: release(item["observed"], item["expected"], get_json(url)[field])
     for name, key, category, token in (
-        ("Ghostty", "ghostty", "cask", "ghostty"),
+        ("Codex", "codex", "cask", "codex"),
+        ("Claude Code", "claudeCode", "cask", "claude-code"),
+        ("Antigravity CLI", "agy", "cask", "antigravity-cli"),
         ("VS Code", "vscode", "cask", "visual-studio-code"),
         ("Neovim", "neovim", "formula", "neovim"),
         ("just", "just", "formula", "just"),

@@ -37,18 +37,6 @@ check-desktop *args:
 check-shell *args:
     python3 -B scripts/check-shell-path.py "$@"
 
-# Inspect the signed Herdr App/Core baseline and selected program config.
-inspect-herdr:
-    python3 -B scripts/herdr-baseline.py inspect --manifest config/herdr/baseline.json --programs config/herdr-app/programs.json
-
-# Bootstrap the pinned legacy Herdr TUI for the workbench workflow.
-bootstrap-herdr-tui:
-    python3 -B scripts/bootstrap-user.py herdr
-
-# Launch the separate legacy Ghostty/Herdr workbench.
-workbench *args:
-    scripts/launch-ghostty.sh "$@"
-
 # Render headless planning service definitions for review.
 render-planning-service *args:
     python3 -B scripts/planning-service-render.py "$@"

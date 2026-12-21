@@ -20,11 +20,14 @@ let
   ];
 
   link = path: { source = config.lib.file.mkOutOfStoreSymlink "${skillsRoot}/${path}"; };
+  # Individual entries only: Orca and other apps keep adding their own skills beside these.
+  # Codex reads ~/.agents/skills; Claude Code reads ~/.claude/skills.
+  skillLinks = dir: lib.listToAttrs (map (name: lib.nameValuePair "${dir}/${name}" (link "skills/${name}")) skills);
 in {
-  # Individual entries only: Orca, rex and other apps keep adding their own skills beside these.
   home.file =
     lib.listToAttrs (map (name: lib.nameValuePair ".claude/agents/${name}.md" (link "agents/${name}.md")) agents)
-    // lib.listToAttrs (map (name: lib.nameValuePair ".agents/skills/${name}" (link "skills/${name}")) skills);
+    // skillLinks ".agents/skills"
+    // skillLinks ".claude/skills";
 
   # Instructions, settings and hooks are guarded copies, not links: apps rewrite them. A changed
   # file is written only after the owner's decision in `just agents-review`.

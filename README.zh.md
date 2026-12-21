@@ -1,4 +1,4 @@
-<!-- source-sha256: 7080a54af5af91cad0b380c2aefad759d1ed2066f33f348b1e1dbd245a17271e -->
+<!-- source-sha256: abc48221d4c2b52c6cbd9d3d34835c7c084c110eeac8a2fe63754103df2c632b -->
 
 # 個人 Agent 環境實作
 
@@ -14,35 +14,11 @@
 
 ## 工具方向
 
-擁有者選定 Herdr App 搭配獨立的 herdr-core／`hc` 作為 agent 工作環境，Ghostty 作為終端機，Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。[App／CLI 試驗與權責紀錄](docs/herdr-app-adoption.md)連到核定規格、同一個 agent 的實測證據，以及受管安裝和編輯器基線的後續工作。[已簽署的 App／Core 基線](docs/herdr-baseline.md)固定可重建的產物，界定供應商執行環境及原生生命週期的權責。新的系統啟用須依審閱後的交接執行。下方 TUI 工作流程是已通過驗收的歷史基線。編輯器配置的安裝與遷移有獨立工作。
+Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity CLI（`agy`），Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。Herdr App／Core、它的 TUI 工作台、Ghostty、Rex 和 Infinitary 已於 2026-12-21 退役；先前的證據保留在 Git 歷史和 context repo。
 
-## 已開始的 macOS 工作
+## Agent 設定
 
-本儲存庫已有固定版本的 nix-darwin 與 Home Manager 來源、筆電及預定的 Mac Studio profile、以雜湊驗證的 Herdr TUI 初始安裝、獨立啟動的 Ghostty／Herdr 配置，以及隔離的代表性 Codex 任務。macOS 和 Sites 規劃服務並行。
-
-此處記錄的筆電驗收版本是 `2bb7097d0c29ef83c715a178d67025f0838cedc2`。當時已驗證安裝器管理的 Nix 2.35.4 與 daemon、系統和 Home Manager 連結、實際 shell 命令，以及 15 項選定桌面偏好的值與型別。使用者確認桌面行為符合原有習慣。當時的 chezmoi shell 修正保留工具順序並停用 tmux 自動啟動，仍可手動開啟 tmux 或使用既有工作階段。後續變更見[最新觀察](../agentic-environment-context/docs/current-state.zh.md)。
-
-用獨立版本化 profile 啟動前景 Ghostty 工作台後，曾進入受管 Herdr 的一般 zsh 面板，且當時未啟動 tmux。同一面板中的新 Codex 任務通過五項受保護測試，並返回原 shell。擁有者目視確認該具名工作台顯示預期的 Herdr。已驗收的是上述筆電範圍。Mac Studio 調查與重現、日常設定交接及完整兩台 Mac 驗收仍各自處理。後續啟動器及文件提交未切換已啟用的 Nix 版本。
-
-## 執行已準備的流程
-
-在這個 checkout 執行：
-
-```sh
-just bootstrap-herdr-tui
-just check-mac --bootstrap-only
-just workbench
-```
-
-啟動器開啟獨立的前景 Ghostty，停用預設配置載入，使用每次有不同標題的版本化 profile 副本和具名 Herdr 工作階段。它確認 Ghostty 進入、Herdr 執行檔與工作階段相符、一般 zsh 面板具有真實 TTY 且無 TMUX 後，才回傳 `WORKBENCH_READY`。背景啟動會被拒絕，等待逾時會保留紀錄供診斷。日常 Ghostty 配置繼續由 chezmoi 管理。執行用副本和紀錄放在已忽略的 `.runs/`，初始安裝的執行檔放在 `.bootstrap/`。啟動器優先使用 PATH 上的受管 `herdr`，其次用固定版本的初始安裝執行檔。
-
-執行代表性的真實 agent 任務：
-
-```sh
-just workbench --acceptance
-```
-
-流程從 `fixtures/title-normalization` 複製隔離的 Git 測試案例。Codex 在真實 Herdr 面板中實作指定函式，再執行既有五項檢查。runner 記錄起始及最終結束碼，並核對測試檔。此流程須在 Herdr 中執行。`--acceptance` 先驗證普通面板已準備，再送出任務並回報 `TASK_SUBMITTED`。完成結果另記在 `task-result.json`。每次執行有一份任務紀錄，普通 shell 保持可用。目視驗收另行記錄。
+[`config/agents/`](config/agents/README.md) 保存所有 agent 共用的全域指示，並列出全機的指示、設定和 hook 檔案。Home Manager 連結 engineering-skills 的 agent 和 skill，並在啟用時以受保護的複本寫入這些檔案。switch 前執行 `just agents-review`，逐一查看差異並決定寫入、跳過或收回；`just check-agents` 回報目前狀態。
 
 ## 初始安裝與啟用 Nix
 
@@ -68,10 +44,9 @@ just build laptop
 
 - NixOS 安裝器管理 Nix 版本、daemon、建置使用者及 `/etc/nix/nix.conf`。
 - nix-darwin 管理已審閱的系統層，以及明確選定的桌面與系統偏好。
-- Home Manager 管理初始使用者套件、專用驗證目標，以及候選版本啟用後不可變的 App／Core 重建與程式 profile。
-- Herdr 的簽署供應商安裝與更新流程管理 App／Core 執行檔及原生按需生命週期。 [基線操作](docs/herdr-baseline.md)
-- Homebrew 負責 Codex。候選 nix-darwin 宣告要求 cask 存在，啟用時停用升級和清理。
-- 既有 chezmoi 或使用者來源管理目前的 shell、日常 Ghostty、Hammerspoon、其他 Homebrew 套件及更新、VS Code 與 agent 憑證，逐項確認後再交接。
+- Home Manager 管理使用者套件、engineering-skills 的 agent 和 skill 連結，以及受保護的 agent 指示、設定和 hook 檔案。
+- Homebrew 安裝 Codex、Claude、Claude Code 和 Antigravity CLI；nix-darwin 宣告它們必須存在，啟用時不升級、不清理。Orca 沒有 cask，維持由它自己的安裝程式管理。
+- 既有 chezmoi 或使用者來源管理目前的 shell、Hammerspoon、其他 Homebrew 套件及更新、VS Code 與 agent 憑證，逐項確認後再交接。
 
 詳細資料見[桌面基線與檢查](docs/desktop-baseline.md)、[權責表](docs/configuration-ownership.md)、[已驗證的安裝來源](docs/bootstrap-sources.md)及[首次執行證據](docs/macos-start-evidence.md)。來源與結構決策見[專案背景](../agentic-environment-context/docs/context.zh.md)、[Mac 規格](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md)與[驗收條件](../agentic-environment-context/docs/validation/phase-1.md)。
 

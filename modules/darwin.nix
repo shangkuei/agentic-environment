@@ -19,10 +19,11 @@
   environment.etc."zlogin".text = builtins.readFile ../config/shell/login-path.zsh;
   # Add only explicitly chosen values after recording current ownership.
   system.defaults = desktopDefaults;
-  # The owner selected Homebrew for Codex. Preserve other Brew installations.
+  # Agent CLIs and apps the owner selected through Homebrew. Orca has no cask (the `orca` cask is
+  # an unrelated Plotly tool), so its own installer keeps it. Preserve other Brew installations.
   homebrew = {
     enable = true;
-    casks = [ "codex" ];
+    casks = [ "antigravity-cli" "claude" "claude-code" "codex" ];
     onActivation = {
       autoUpdate = false;
       upgrade = false;

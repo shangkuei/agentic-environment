@@ -76,20 +76,21 @@ if active_link.is_symlink():
                 active_context["homeFiles"] = str(active_files)
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
-# Review Brew effects separately from Home Manager. The declared cask is already
-# installed on this host; activation must not update, upgrade or clean packages.
+# Review Brew effects separately from Home Manager. Activation may install a missing selected
+# cask but must not update, upgrade or clean packages.
+SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code", "codex"]
+SELECTED_BREWFILE = sorted(f'cask "{name}", trusted: true' for name in SELECTED_CASKS)
 homebrew = evaluate(".config.homebrew", 'h: { inherit (h) enable brews casks taps masApps caskArgs onActivation; }')
 homebrew_effects = {"configuration": homebrew}
 if homebrew["enable"]:
     policy = homebrew["onActivation"]
     selected = homebrew["casks"]
     if (homebrew["brews"] or homebrew["taps"] or homebrew["masApps"] or
-        len(selected) != 1 or selected[0]["name"] != "codex" or
-        selected[0]["brewfileLine"] != 'cask "codex", trusted: true' or
+        sorted(cask["brewfileLine"] for cask in selected) != SELECTED_BREWFILE or
         any(value is not None for value in homebrew["caskArgs"].values()) or
         policy["autoUpdate"] or policy["upgrade"] or policy["cleanup"] != "none" or
         policy["extraEnv"] or policy["extraFlags"]):
-        raise SystemExit("Homebrew effects exceed the selected Codex-only policy")
+        raise SystemExit("Homebrew effects exceed the selected cask policy")
     brew_text = evaluate(".config.system.activationScripts.homebrew.text")
     if brew_text not in activate:
         raise SystemExit("Built activation differs from evaluated Homebrew commands")
@@ -100,19 +101,19 @@ if homebrew["enable"]:
     contents = brewfile.read_text()
     entries = [line.strip() for line in contents.splitlines()
                if line.strip() and not line.lstrip().startswith("#")]
-    if entries != ['cask "codex", trusted: true']:
-        raise SystemExit("Generated Brewfile exceeds the selected Codex-only policy")
+    if sorted(entries) != SELECTED_BREWFILE:
+        raise SystemExit("Generated Brewfile exceeds the selected cask policy")
     brew = Path("/opt/homebrew/bin/brew")
-    installed = subprocess.run([str(brew), "list", "--cask", "--versions", "codex"],
+    installed = subprocess.run([str(brew), "list", "--cask", "--versions", *SELECTED_CASKS],
                                env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
                                text=True, capture_output=True, timeout=30)
-    if installed.returncode or not installed.stdout.strip().startswith("codex "):
-        raise SystemExit("Expected existing Homebrew Codex; review installation separately")
+    present = {line.split()[0] for line in installed.stdout.splitlines() if line.strip()}
     homebrew_effects.update({"activationText": brew_text,
                             "activationSha256": hashlib.sha256(brew_text.encode()).hexdigest(),
                             "brewfile": str(brewfile), "brewfileContents": contents,
                             "brewfileSha256": hashlib.sha256(brewfile.read_bytes()).hexdigest(),
-                            "installedCask": installed.stdout.strip(),
+                            "installedCasks": installed.stdout.strip(),
+                            "casksToInstall": [name for name in SELECTED_CASKS if name not in present],
                             "brewExecutable": metadata(brew),
                             "codexExecutable": metadata("/opt/homebrew/bin/codex")})
 # Verify plist payload types and exact keys, not just command text. The generated
@@ -154,7 +155,7 @@ for item in files:
     destination = metadata(home / item["target"])
     owned = bool(active_context["homeFiles"] and destination.get("type") == "symlink" and destination.get("target") == str(Path(active_context["homeFiles"]) / item["target"]))
     hm.append({**item, "destination": destination, "ownedByActiveGeneration": owned})
-preserved = [metadata(home / name) for name in [".config/ghostty/config", ".config/herdr/config.toml", ".zshrc", ".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan", ".config/herdr-app/programs.json", ".config/herdr-app/settings.json", ".config/herdr-core/config.toml"]]
+preserved = [metadata(home / name) for name in [".zshrc", ".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan"]]
 special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
 special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
 special += [metadata("/etc/" + item["relative"] + ".before-nix-darwin") for item in etc]

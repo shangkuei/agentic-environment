@@ -12,7 +12,7 @@ parser.add_argument('--closure', type=Path)
 args = parser.parse_args()
 code = '''printf '\\n__AE_PATH_CHECK__\\n'
 check_failed=0
-for check_tool in node agentic-plan herdr nix python3 jq rg; do
+for check_tool in node agentic-plan nix python3 jq rg; do
   check_binary=$(command -v "$check_tool") || { printf '%s=MISSING\\n' "$check_tool"; check_failed=1; continue; }
   printf '%s=%s\\n' "$check_tool" "$check_binary"
   if [ "$check_tool" = agentic-plan ]; then

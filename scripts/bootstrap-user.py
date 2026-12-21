@@ -37,5 +37,5 @@ def install(tool):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tool", choices=["herdr", "nix-installer"], nargs="?", default="herdr")
+    parser.add_argument("tool", choices=["nix-installer"], nargs="?", default="nix-installer")
     install(parser.parse_args().tool)
