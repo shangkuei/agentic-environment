@@ -12,10 +12,10 @@ require("lazy").setup({
     },
   },
   { import = "community" },
-  { import = "plugins" },
 } --[[@as LazySpec]], {
-  -- Configure any other `lazy.nvim` configuration options here
-  install = { colorscheme = { "astrotheme", "habamax" } },
+  install = { colorscheme = { "catppuccin", "habamax" } },
+  -- Fetch a few plugins at a time; unlimited parallel fetches trip GitHub's rate limits.
+  concurrency = 8,
   ui = { backdrop = 100 },
   performance = {
     rtp = {

@@ -16,9 +16,15 @@
       diff = { colorMoved = "default"; algorithm = "histogram"; };
       log.abbrevCommit = true;
       status.showUntrackedFiles = "all";
-      url."git@github.com:".insteadOf = "https://github.com/";
+      # Fetch GitHub over HTTPS and push over SSH (YubiKey). Fetching everything over SSH let
+      # parallel clones (lazy.nvim's plugin updates) exhaust GitHub's SSH session limits.
+      url."git@github.com:".pushInsteadOf = "https://github.com/";
       # Apple's git set this in its system config; Nix git does not read that file.
       credential.helper = lib.mkIf pkgs.stdenv.isDarwin "osxkeychain";
+      # Private GitHub repositories authenticate HTTPS fetches with gh's stored login; the empty
+      # entry drops the general helper for github.com.
+      credential."https://github.com".helper = [ "" "!${pkgs.gh}/bin/gh auth git-credential" ];
+      credential."https://gist.github.com".helper = [ "" "!${pkgs.gh}/bin/gh auth git-credential" ];
     };
     # delta's theme collection at the packaged delta release.
     includes = [
