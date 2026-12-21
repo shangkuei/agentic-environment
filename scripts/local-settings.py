@@ -40,7 +40,7 @@ NO_PREFERENCES = "none"   # the picker's entry for selecting nothing
 QUESTIONS = [
     ("GIT_USER_NAME", "Git name"),
     ("GIT_USER_EMAIL", "Git email"),
-    ("GIT_SIGNING_KEY", "SSH public key for signing commits (empty: no signing)"),
+    ("GIT_SIGNING_KEY", "SSH public key for repos that opt in to signing (empty: none)"),
     ("SSH_GITHUB_IDENTITY", "SSH private key for github.com (empty: ssh defaults)"),
     ("SSH_AGENT_KEYS", "Keys to add to the ssh-agent, space-separated"),
     ("SMB_MOUNTS", "SMB shares to mount, space-separated //host/share=~/dir (password from Vaultwarden item smb)"),
@@ -109,7 +109,9 @@ def git_identity(values):
             ("user.signingKey", expand(values["GIT_SIGNING_KEY"])),
             ("gpg.format", "ssh"),
             ("gpg.ssh.allowedSignersFile", expand(values.get("GIT_ALLOWED_SIGNERS") or DEFAULT_ALLOWED_SIGNERS)),
-            ("commit.gpgSign", "true"),
+            # Unsigned by default: a hardware key would gate every commit. A repo opts in
+            # with `git config commit.gpgsign true`.
+            ("commit.gpgSign", "false"),
         ]
     return entries
 
