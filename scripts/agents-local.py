@@ -45,6 +45,11 @@ class Vault:
             sys.exit(f"{len(matches)} items are named {name}; keep one.")
         return matches[0] if matches else None
 
+    def attachment_ids(self, item_id, file_name=None):
+        """IDs of the item's attachments on the server, optionally only those named file_name."""
+        item = json.loads(self.run("get", "item", item_id))
+        return {a["id"] for a in item.get("attachments") or [] if file_name in (None, a["fileName"])}
+
     def create(self, name):
         note = {"type": 2, "name": name, "notes": "Written by agentic-environment scripts/agents-local.py.",
                 "secureNote": {"type": 0}, "fields": []}
@@ -61,7 +66,12 @@ def backup(vault, host, local):
     old = {attachment["fileName"]: attachment["id"] for attachment in item.get("attachments") or []}
     for path in files:
         # Upload first, then drop the old copy, so a failure never leaves the file missing.
+        before = vault.attachment_ids(item["id"])
         vault.run("create", "attachment", "--file", str(path), "--itemid", item["id"])
+        # bw can exit 0 without storing anything, so confirm the server now has a new copy.
+        if not vault.attachment_ids(item["id"], path.name) - before:
+            sys.exit(f"Vaultwarden did not store {path.name}; nothing was replaced. "
+                     "Check that attachments are enabled on the server and try again.")
         if path.name in old:
             vault.run("delete", "attachment", old.pop(path.name), "--itemid", item["id"])
         print(f"Backed up {path.name}")

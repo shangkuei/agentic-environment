@@ -25,6 +25,8 @@ FAKE_BW = textwrap.dedent("""\
     elif args[:2] == ["create", "item"]:
         new = json.loads(base64.b64decode(args[2])); new.update(id=str(uuid.uuid4()), attachments=[])
         state["items"].append(new); save(); print(json.dumps(new))
+    elif args[:2] == ["get", "item"]: print(json.dumps(item(args[2])))
+    elif args[:2] == ["create", "attachment"] and os.environ.get("FAKE_BW_DROP"): print("{}")
     elif args[:2] == ["create", "attachment"]:
         path, owner = args[args.index("--file") + 1], item(args[args.index("--itemid") + 1])
         owner["attachments"].append({"id": str(uuid.uuid4()), "fileName": os.path.basename(path),
@@ -54,8 +56,10 @@ class AgentsLocalTests(unittest.TestCase):
     def tearDown(self):
         self.folder.cleanup()
 
-    def run_script(self, *args, status="unlocked"):
+    def run_script(self, *args, status="unlocked", drop=False):
         env = {**os.environ, "FAKE_BW_STATE": str(self.state), "FAKE_BW_STATUS": status}
+        if drop:
+            env["FAKE_BW_DROP"] = "1"
         return subprocess.run([sys.executable, "-B", str(SCRIPT), *args, "--local", str(self.local), "--bw", str(self.bw)],
                               capture_output=True, text=True, env=env)
 
@@ -97,6 +101,16 @@ class AgentsLocalTests(unittest.TestCase):
         (self.local / "claude-settings.json").unlink()
         self.assertEqual(self.run_script("restore", "shangkuei-air").returncode, 0)
         self.assertEqual((self.local / "claude-settings.json").read_text(), "{}")
+
+    def test_an_upload_the_server_did_not_keep_fails_and_keeps_the_old_copy(self):
+        # bw once reported success without storing the file; the old backup must survive that.
+        (self.local / "codex-hooks.json").write_text("v1")
+        self.run_script("backup", "shangkuei-air")
+        (self.local / "codex-hooks.json").write_text("v2")
+        result = self.run_script("backup", "shangkuei-air", drop=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not store codex-hooks.json", result.stderr)
+        self.assertEqual([a["data"] for a in self.items()[0]["attachments"]], ["v1"])
 
     def test_locked_vault_stops_before_any_change(self):
         (self.local / "claude-settings.json").write_text("{}")
