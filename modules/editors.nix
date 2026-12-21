@@ -1,9 +1,9 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, host, ... }:
 # Neovim: ~/.config/nvim links to config/nvim in the checkout, because lazy.nvim rewrites
 # lazy-lock.json and edits should apply without a switch. Zed is a guarded copy in agents.nix
 # (its secrets come from Vaultwarden). VS Code gets only the declared formatters merged in.
 let
-  checkout = "${config.home.homeDirectory}/dev/shangkuei/agentic-environment";
+  inherit (host) checkout;
 in
 {
   xdg.configFile."nvim".source = config.lib.file.mkOutOfStoreSymlink "${checkout}/config/nvim";

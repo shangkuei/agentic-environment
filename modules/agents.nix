@@ -1,10 +1,10 @@
 { config, lib, pkgs, host, ... }:
 let
   # Ignored, per-host settings and hook files (see config/agents/README.md), read at activation.
-  localDir = "${host.homeDirectory}/dev/shangkuei/agentic-environment/config/agents/local";
+  localDir = "${host.checkout}/config/agents/local";
   # engineering-skills checkout, kept at its original folder name; links point into it so skill
   # edits apply without a switch.
-  skillsRoot = "${host.homeDirectory}/dev/shangkuei/developer-skills";
+  skillsRoot = host.skillsCheckout;
 
   agents = [ "accessibility-auditor" "code-reviewer" "security-auditor" "test-engineer" "web-performance-auditor" ];
   skills = [

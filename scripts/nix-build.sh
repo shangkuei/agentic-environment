@@ -2,7 +2,8 @@
 set -euo pipefail
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 HOST_PROFILE=${1:-laptop}
-case "$HOST_PROFILE" in laptop|mac-studio) ;; *) printf 'Use laptop or mac-studio.\n' >&2; exit 2 ;; esac
+[[ -f "$ENV_ROOT/hosts/$HOST_PROFILE.nix" ]] || {
+  printf 'No hosts/%s.nix. Create it with: scripts/new-host.py %s\n' "$HOST_PROFILE" "$HOST_PROFILE" >&2; exit 2; }
 if ! command -v nix >/dev/null 2>&1 && [[ -r /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]]; then
   . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 fi

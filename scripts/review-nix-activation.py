@@ -9,7 +9,7 @@ import argparse, datetime, hashlib, json, os, plistlib, re, shlex, shutil, stat,
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("profile", choices=["laptop", "mac-studio"], nargs="?", default="laptop")
+parser.add_argument("profile", choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")), nargs="?", default="laptop")
 parser.add_argument("--verify-receipt", type=Path, help="Refuse source, closure or destination drift from a prior clean receipt")
 parser.add_argument("--json", action="store_true", help="print the summary as JSON instead of text")
 args = parser.parse_args()
@@ -178,7 +178,7 @@ for item in files:
     hm.append({**item, "destination": destination, "ownedByActiveGeneration": owned})
 preserved = [metadata(home / name) for name in [".zprofile", ".zlogin", ".codex/config.toml", ".local/bin/agentic-plan"]]
 special = [metadata(name) for name in ["/var/lib/linux-builder", "/Applications/Nix Apps", "/Library/Fonts/Nix Fonts", "/etc/hosts.before-nix-darwin", "/etc/ssh/authorized_keys.d", "/etc/ssh/nix_authorized_keys.d", "/run", "/run/current-system", "/nix/var/nix/profiles/system", str(home / ".local/state/nix/profiles/home-manager"), "/Library/LaunchDaemons/org.nixos.nix-daemon.plist", "/Library/LaunchDaemons/org.nixos.activate-system.plist"]]
-special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), "/nix/var/nix/profiles/per-user/shangkuei/home-manager"]]
+special += [metadata(name) for name in ["/etc/static", "/etc/nix/nix.conf", "/etc/synthetic.conf", "/etc/profile", "/etc/pam.d/sudo", "/var/run/current-system", str(home / "Applications"), str(home / "Applications/Nix Apps"), str(home / ".nix-profile"), str(home / ".local/state/nix/profiles"), str(home / ".local/state/home-manager/profiles/home-manager"), str(home / ".local/state/home-manager/gcroots/current-home"), f"/nix/var/nix/profiles/per-user/{config['primaryUser']}/home-manager"]]
 special += [metadata("/etc/" + item["relative"] + ".before-nix-darwin") for item in etc]
 # Private host-key contents are never read or hashed; presence/size is sufficient.
 ssh_keys = []

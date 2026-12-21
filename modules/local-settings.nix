@@ -1,7 +1,7 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, host, ... }:
 # Personal values (Git identity, SSH key paths) from Vaultwarden or the ignored config/local.env.
 let
-  localEnv = "${config.home.homeDirectory}/dev/shangkuei/agentic-environment/config/local.env";
+  localEnv = "${host.checkout}/config/local.env";
 in
 {
   home.activation.localSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

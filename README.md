@@ -25,12 +25,14 @@ Personal settings stay out of this public repository. Activation writes the Git 
 Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
 
 ```sh
-scripts/bootstrap-macos.sh laptop   # or mac-studio
+scripts/bootstrap-macos.sh laptop   # or mac-studio, or a new host name
 ```
 
 It skips finished steps and walks through: Command Line Tools; Homebrew from its pinned, checksum-verified `Homebrew.pkg`; Nix from the pinned NixOS/nix-installer 2.35.4 (user-profile modification disabled); `just build` and `just review`; activation with your own `sudo`; then `chezmoi init --apply` for the settings chezmoi still owns. Copy the ignored `config/agents/local/` from another Mac first, or activation skips those files. No password is captured by this repository or an agent.
 
-On non-NixOS Linux, `scripts/bootstrap-linux.sh` installs the same pinned Nix if missing and switches the standalone Home Manager configuration, keeping replaced files as `*.before-home-manager`.
+Each `hosts/<name>.nix` is a profile: the flake builds every file there, so adding a machine or user needs no flake edit. For a name without a file, the bootstrap writes one from the current user, home and architecture with `scripts/new-host.py`; commit it in your fork. A host may set `checkout` and `skillsCheckout` when the repositories are not under `~/dev/shangkuei/`.
+
+On non-NixOS Linux, `scripts/bootstrap-linux.sh [host]` (default `linux`, built as `<host>-<arch>`) installs the same pinned Nix if missing and switches the standalone Home Manager configuration, keeping replaced files as `*.before-home-manager`.
 
 The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review laptop` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
 

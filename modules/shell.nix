@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, host, ... }:
 # Interactive zsh for macOS and Linux: oh-my-zsh plugins and a starship prompt.
 # PATH entries, variables and the shared ssh-agent live here; ~/.env.zsh, where chezmoi still writes one
 # (Linux), is sourced after them.
@@ -7,7 +7,7 @@ let
   inherit (pkgs.stdenv) isDarwin isLinux;
   home = config.home.homeDirectory;
   vscodeCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin";
-  agenticRepo = "${home}/dev/shangkuei/agentic-environment";
+  agenticRepo = host.checkout;
   k = pkgs.fetchFromGitHub {
     owner = "supercrabtree";
     repo = "k";

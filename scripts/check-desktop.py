@@ -16,7 +16,7 @@ ALLOW = {
     'com.apple.driver.AppleBluetoothMultitouch.trackpad': TRACKPAD,
 }
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--profile', choices=['laptop', 'mac-studio'], default='laptop')
+parser.add_argument('--profile', choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")), default='laptop')
 parser.add_argument('--snapshot-only', action='store_true')
 parser.add_argument('--observe', action='store_true', help='Report current-to-desired deltas without requiring equality; selected read failures still fail')
 parser.add_argument('--compare-snapshot', type=Path, help='Also require every declaration to match a stored value/type in this prior observation')

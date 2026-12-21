@@ -13,7 +13,23 @@
     let
       systems = [ "aarch64-darwin" "x86_64-darwin" ];
       eachSystem = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
-      desktopDefaultsFor = host: nixpkgs.lib.recursiveUpdate (import ./config/desktop/shared.nix) host.desktopDefaults;
+      lib = nixpkgs.lib;
+      # Every hosts/<name>.nix is a profile; `scripts/new-host.py` writes one for a new machine.
+      # Checkout paths default to the GitHub owner/repo layout under ~/dev.
+      hosts = lib.mapAttrs' (file: _: let
+        name = lib.removeSuffix ".nix" file;
+        host = import (./hosts + "/${file}");
+      in lib.nameValuePair name ({
+        inherit name;
+        inventoryId = name;
+        desktopDefaults = { };
+        checkout = "${host.homeDirectory}/dev/shangkuei/agentic-environment";
+        skillsCheckout = "${host.homeDirectory}/dev/shangkuei/developer-skills";
+      } // host)) (lib.filterAttrs (file: type: type == "regular" && lib.hasSuffix ".nix" file) (builtins.readDir ./hosts));
+      isDarwin = host: lib.hasSuffix "-darwin" (host.system or "");
+      darwinHosts = lib.filterAttrs (_: isDarwin) hosts;
+      linuxHosts = lib.filterAttrs (_: host: !isDarwin host) hosts;
+      desktopDefaultsFor = host: lib.recursiveUpdate (import ./config/desktop/shared.nix) host.desktopDefaults;
       makeHost = host: nix-darwin.lib.darwinSystem {
         specialArgs = { inherit host self; desktopDefaults = desktopDefaultsFor host; };
         modules = [
@@ -29,24 +45,18 @@
       };
     in {
       # Read-only desired values, also used by the runnable desktop check.
-      desktopDefaults = {
-        laptop = desktopDefaultsFor (import ./hosts/laptop.nix);
-        mac-studio = desktopDefaultsFor (import ./hosts/mac-studio.nix);
-      };
-      darwinConfigurations = {
-        laptop = makeHost (import ./hosts/laptop.nix);
-        mac-studio = makeHost (import ./hosts/mac-studio.nix);
-      };
-      # Standalone Home Manager for non-NixOS Linux (shell spec, slice 3). Apply on a host with
-      # `home-manager switch --flake .#shangkuei@linux-x86_64` (or -aarch64).
-      homeConfigurations = nixpkgs.lib.listToAttrs (map (arch: {
-        name = "shangkuei@linux-${arch}";
+      desktopDefaults = lib.mapAttrs (_: desktopDefaultsFor) darwinHosts;
+      darwinConfigurations = lib.mapAttrs (_: makeHost) darwinHosts;
+      # Standalone Home Manager for non-NixOS Linux (shell spec, slice 3): `<host>-x86_64` and
+      # `<host>-aarch64` for each Linux host file, e.g. `home-manager switch --flake .#linux-x86_64`.
+      homeConfigurations = lib.listToAttrs (lib.concatMap (host: map (arch: {
+        name = "${host.name}-${arch}";
         value = home-manager.lib.homeManagerConfiguration {
           pkgs = import nixpkgs { system = "${arch}-linux"; };
-          extraSpecialArgs = { host = import ./hosts/linux.nix; };
+          extraSpecialArgs = { inherit host; };
           modules = [ ./modules/linux-home.nix ];
         };
-      }) [ "x86_64" "aarch64" ]);
+      }) [ "x86_64" "aarch64" ]) (lib.attrValues linuxHosts));
       devShells = eachSystem (pkgs: {
         default = pkgs.mkShell {
           packages = [ pkgs.python3 pkgs.jq pkgs.ripgrep ];

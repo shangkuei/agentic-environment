@@ -202,16 +202,17 @@ run_wizard() {
 TOTAL_STAGES=8
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PROFILE=${1:-laptop}
-case "$PROFILE" in laptop|mac-studio) ;; *) printf 'Use laptop or mac-studio.\n' >&2; exit 2 ;; esac
+[[ "$PROFILE" =~ ^[a-z][a-z0-9-]*$ ]] || { printf 'Profile names use lowercase letters, digits and dashes.\n' >&2; exit 2; }
+HOST_FILE="$ENV_ROOT/hosts/$PROFILE.nix"
 NIX_DAEMON_PROFILE=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
-LOCAL_AGENTS="$HOME/dev/shangkuei/agentic-environment/config/agents/local"
+LOCAL_AGENTS="$ENV_ROOT/config/agents/local"
 banner "macOS 環境初始安裝（$PROFILE）"
 
 stage "確認範圍"
 say "依序安裝 Xcode Command Line Tools、Homebrew 與 Nix，建置並審查 $PROFILE 設定，"
 say "由你用 sudo 啟用，最後以 chezmoi 套用其餘個人設定。已完成的步驟會自動略過。"
 say "密碼只輸入 sudo 提示，不會交給 Agent 或寫進設定檔。"
-[[ "$PROFILE" == mac-studio ]] && warn "先確認 hosts/mac-studio.nix 的使用者名稱、家目錄與系統架構符合這台機器。"
+[[ -f "$HOST_FILE" ]] || say "還沒有 hosts/$PROFILE.nix；安裝好開發工具後會依這台機器的使用者與架構建立。"
 pause "按 Enter 繼續，或 Ctrl-C 停止。"
 
 stage "Xcode Command Line Tools"
@@ -246,6 +247,13 @@ fi
 nix --version
 
 stage "建置與審查"
+if [[ ! -f "$HOST_FILE" ]]; then
+  confirm "用目前的使用者（$USER）、家目錄與架構建立 hosts/$PROFILE.nix？" || { note "已停止。"; exit 1; }
+  python3 -B "$ENV_ROOT/scripts/new-host.py" "$PROFILE" && git -C "$ENV_ROOT" add "hosts/$PROFILE.nix"
+  note "記得在你的 fork 提交 hosts/$PROFILE.nix。"
+fi
+grep -q "username = \"$USER\";" "$HOST_FILE" || {
+  warn "hosts/$PROFILE.nix 的使用者名稱不是 $USER；修改該檔或改用其他名稱後重跑。"; exit 1; }
 if [[ ! -d "$LOCAL_AGENTS" ]]; then
   warn "找不到 $LOCAL_AGENTS。"
   note "Claude、Codex 與 agy 的本機設定與 hooks 不在 Git 裡；從另一台 Mac 複製過來，否則啟用時會略過這些檔案。"

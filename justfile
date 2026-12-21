@@ -24,7 +24,7 @@ update profile="laptop":
     nix store diff-closures /run/current-system "./result-$1"
     @echo "Commit flake.nix, flake.lock and tools/versions.json, then run just review $1."
 
-# Build a Nix system for laptop or mac-studio without activating it.
+# Build the macOS system for hosts/<profile>.nix without activating it.
 build profile="laptop":
     scripts/nix-build.sh "$1"
 
@@ -67,3 +67,7 @@ agents-review:
 # Check that agent files match their sources and count hooks by installer.
 check-agents:
     python3 -B scripts/agents-sync.py check
+
+# Write hosts/<name>.nix for this machine's user, home and architecture.
+new-host name:
+    python3 -B scripts/new-host.py {{name}}

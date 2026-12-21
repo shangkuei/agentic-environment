@@ -1,4 +1,4 @@
-<!-- source-sha256: a6ef3417444b910ffd06765bac7906a5e23b3bbf493db646211dfb1e706ded35 -->
+<!-- source-sha256: 283098bb9e08815abd3967b55195cc6f8cd82237422c35a86fb66fad8c007368 -->
 
 # 個人 Agent 環境實作
 
@@ -29,12 +29,14 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 在新主機先安裝 Xcode Command Line Tools（`xcode-select --install`），把本儲存庫 clone 到 `~/dev/shangkuei/agentic-environment`，再於自己的終端機執行 [macOS 初始安裝](scripts/bootstrap-macos.sh)：
 
 ```sh
-scripts/bootstrap-macos.sh laptop   # 或 mac-studio
+scripts/bootstrap-macos.sh laptop   # 或 mac-studio，或新的主機名稱
 ```
 
 它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後以 `chezmoi init --apply` 套用 chezmoi 仍負責的設定。請先從另一台 Mac 複製被 Git 忽略的 `config/agents/local/`，否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。
 
-在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh` 會在缺少時安裝同一版 Nix，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
+每個 `hosts/<name>.nix` 都是一個設定檔：flake 會建置該目錄下的所有檔案，新增機器或使用者不需修改 flake。若指定的名稱還沒有檔案，bootstrap 會以 `scripts/new-host.py` 依目前的使用者、家目錄與架構建立一份；請在你的 fork 中提交它。若 repository 不在 `~/dev/shangkuei/` 下，可在主機檔設定 `checkout` 與 `skillsCheckout`。
+
+在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh [host]`（預設 `linux`，建置為 `<host>-<arch>`）會在缺少時安裝同一版 Nix，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
 
 建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review laptop` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
 

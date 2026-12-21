@@ -13,12 +13,18 @@ case "$(uname -m)" in
   aarch64|arm64) ARCH=aarch64 ;;
   *) printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2; exit 2 ;;
 esac
-CONFIG="shangkuei@linux-$ARCH"
-EXPECTED_HOME=$(sed -n 's/.*homeDirectory = "\([^"]*\)".*/\1/p' "$ENV_ROOT/hosts/linux.nix")
+# Usage: scripts/bootstrap-linux.sh [host]; the host file is created for this user if missing.
+HOST=${1:-linux}
+HOST_FILE="$ENV_ROOT/hosts/$HOST.nix"
+if [[ ! -f "$HOST_FILE" ]]; then
+  python3 -B "$ENV_ROOT/scripts/new-host.py" "$HOST" && git -C "$ENV_ROOT" add "hosts/$HOST.nix"
+fi
+EXPECTED_HOME=$(sed -n 's/.*homeDirectory = "\([^"]*\)".*/\1/p' "$HOST_FILE")
 [[ "$HOME" == "$EXPECTED_HOME" ]] || {
-  printf 'hosts/linux.nix expects home %s, but this user has %s. Edit it first.\n' "$EXPECTED_HOME" "$HOME" >&2
+  printf 'hosts/%s.nix expects home %s, but this user has %s. Edit it or pass another host name.\n' "$HOST" "$EXPECTED_HOME" "$HOME" >&2
   exit 2
 }
+CONFIG="$HOST-$ARCH"
 
 if [[ ! -x /nix/var/nix/profiles/default/bin/nix ]]; then
   printf '==> Installing pinned Nix (checksum verified); the installer shows its plan first.\n'
@@ -30,9 +36,9 @@ fi
 
 printf '==> Building %s\n' "$CONFIG"
 cd "$ENV_ROOT"
-nix build ".#homeConfigurations.\"$CONFIG\".activationPackage" --out-link "result-linux-$ARCH"
+nix build ".#homeConfigurations.\"$CONFIG\".activationPackage" --out-link "result-$CONFIG"
 printf '==> Activating; replaced files keep a .%s copy\n' "$BACKUP_SUFFIX"
-HOME_MANAGER_BACKUP_EXT=$BACKUP_SUFFIX "./result-linux-$ARCH/activate"
+HOME_MANAGER_BACKUP_EXT=$BACKUP_SUFFIX "./result-$CONFIG/activate"
 
 ZSH_PATH="$HOME/.nix-profile/bin/zsh"
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$ZSH_PATH" ]]; then

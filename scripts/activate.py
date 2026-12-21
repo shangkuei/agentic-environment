@@ -16,7 +16,7 @@ def step(number, text):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=["laptop", "mac-studio"], nargs="?", default="laptop")
+    parser.add_argument("profile", choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")), nargs="?", default="laptop")
     args = parser.parse_args()
     if not LATEST.is_file():
         raise SystemExit("No review receipt. Run: just build {0} && just review {0}".format(args.profile))
