@@ -12,6 +12,16 @@ let
     fileset = lib.fileset.unions [ ../scripts/agents-sync.py ../scripts/local-settings.py ../scripts/vault_items.py ];
   };
   orcaSettings = lib.fileset.toSource { root = ../scripts; fileset = ../scripts/orca-settings.py; };
+  # Orca projects' shared orca.yaml calls `orca-workspace-setup`, so the command name, not a
+  # checkout path, is what every machine has to agree on.
+  orcaWorkspaceSetup = let
+    src = lib.fileset.toSource {
+      root = ../scripts;
+      fileset = lib.fileset.unions [ ../scripts/orca-workspace-setup.py ../scripts/scoped_agent_guard.py ];
+    };
+  in pkgs.writeShellScriptBin "orca-workspace-setup" ''
+    exec ${pkgs.python3}/bin/python3 -B ${src}/orca-workspace-setup.py "$@"
+  '';
 
   agents = [ "accessibility-auditor" "code-reviewer" "security-auditor" "test-engineer" "web-performance-auditor" ];
   skills = [
@@ -31,6 +41,8 @@ let
   # Codex reads ~/.agents/skills; Claude Code reads ~/.claude/skills.
   skillLinks = dir: lib.listToAttrs (map (name: lib.nameValuePair "${dir}/${name}" (link "skills/${name}")) skills);
 in {
+  home.packages = [ orcaWorkspaceSetup ];
+
   home.file =
     lib.listToAttrs (map (name: lib.nameValuePair ".claude/agents/${name}.md" (link "agents/${name}.md")) agents)
     // skillLinks ".agents/skills"
