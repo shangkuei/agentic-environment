@@ -1,4 +1,4 @@
-<!-- source-sha256: 0dcc85cb8109b23bcd4fdd9f42ac4de69b9eba33e332de75f7511813720a35c9 -->
+<!-- source-sha256: 3510da239b22fae6474d03b298049c18c6fac7fe9335b55b1b04e1855e00927d -->
 
 # 個人 Agent 環境實作
 
@@ -32,7 +32,7 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio，或新的主機名稱
 ```
 
-它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後以 `chezmoi init --apply` 套用 chezmoi 仍負責的設定。請先從另一台 Mac 複製被 Git 忽略的 `config/agents/local/`，否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。
+它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後寫入個人設定（YubiKey 金鑰、Git 身分、SSH）。macOS 不再使用 chezmoi。若缺少被 Git 忽略的 `config/agents/local/`，它會提議從 Vaultwarden 還原這個設定檔的備份；否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。
 
 每個 `hosts/<name>.nix` 都是一個設定檔：flake 會建置該目錄下的所有檔案，新增機器或使用者不需修改 flake。若指定的名稱還沒有檔案，bootstrap 會以 `scripts/new-host.py` 依目前的使用者、家目錄與架構建立一份；請在你的 fork 中提交它。若 repository 不在 `~/dev/shangkuei/` 下，可在主機檔設定 `checkout` 與 `skillsCheckout`。
 
@@ -46,7 +46,7 @@ scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio
 - nix-darwin 管理已審閱的系統層，以及明確選定的桌面與系統偏好。
 - Home Manager 管理使用者套件、zsh、Git、SSH、Hammerspoon、編輯器（Neovim、Zed、VS Code 格式化工具）、engineering-skills 的 agent 和 skill 連結，以及受保護的 agent 指示、設定和 hook 檔案。
 - Homebrew 安裝 App、字型、`openssh` 與 `code-cli`；nix-darwin 宣告它們必須存在，啟用時不升級、不清理。Orca 沒有 cask，維持由它自己的安裝程式管理。
-- 既有 chezmoi 或使用者來源管理少數個人檔案與 agent 憑證，逐項確認後再交接。
+- chezmoi：自 2026-12-21 起在 macOS 上不再管理任何檔案，仍服務 Linux 與 Windows。agent 憑證留在各自的 app。
 
 詳細資料見[桌面基線與檢查](docs/desktop-baseline.md)、[權責表](docs/configuration-ownership.md)、[已驗證的安裝來源](docs/bootstrap-sources.md)及[首次執行證據](docs/macos-start-evidence.md)。來源與結構決策見[專案背景](../agentic-environment-context/docs/context.zh.md)、[Mac 規格](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md)與[驗收條件](../agentic-environment-context/docs/validation/phase-1.md)。
 

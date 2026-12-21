@@ -199,7 +199,7 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 
 run_wizard() {
-TOTAL_STAGES=8
+TOTAL_STAGES=7
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PROFILE=${1:-${AGENTIC_ENVIRONMENT_PROFILE:-}}
 [[ -n "$PROFILE" ]] || { printf 'Usage: scripts/bootstrap-macos.sh <profile>  (hosts/<profile>.nix; created if missing)\n' >&2; exit 2; }
@@ -211,7 +211,7 @@ banner "macOS 環境初始安裝（$PROFILE）"
 
 stage "確認範圍"
 say "依序安裝 Xcode Command Line Tools、Homebrew 與 Nix，建置並審查 $PROFILE 設定，"
-say "由你用 sudo 啟用，最後以 chezmoi 套用其餘個人設定。已完成的步驟會自動略過。"
+say "由你用 sudo 啟用，最後寫入個人設定（Git 身分、SSH）。macOS 不再需要 chezmoi。已完成的步驟會自動略過。"
 say "密碼只輸入 sudo 提示，不會交給 Agent 或寫進設定檔。"
 [[ -f "$HOST_FILE" ]] || say "還沒有 hosts/$PROFILE.nix；安裝好開發工具後會依這台機器的使用者與架構建立。"
 pause "按 Enter 繼續，或 Ctrl-C 停止。"
@@ -302,13 +302,6 @@ else
   fi
 fi
 
-stage "chezmoi 個人設定"
-say "macOS 上 chezmoi 只剩 SMB 掛載與少數個人檔案；初始化時會詢問這台機器的資料。"
-if confirm "現在執行 chezmoi init --apply shangkuei/dotfiles？"; then
-  "/etc/profiles/per-user/$USER/bin/chezmoi" init --apply shangkuei/dotfiles
-else
-  SKIPPED+=("chezmoi init --apply shangkuei/dotfiles")
-fi
 note "開一個新的終端機視窗，讓新的 zsh 設定生效。"
 finish
 }

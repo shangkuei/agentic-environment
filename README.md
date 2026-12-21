@@ -28,7 +28,7 @@ Nix revision `2bb7097…` is active on this laptop after the initial, PATH and s
 scripts/bootstrap-macos.sh shangkuei-air   # this MacBook Air; or mac-studio, or a new host name
 ```
 
-It skips finished steps and walks through: Command Line Tools; Homebrew from its pinned, checksum-verified `Homebrew.pkg`; Nix from the pinned NixOS/nix-installer 2.35.4 (user-profile modification disabled); `just build` and `just review`; activation with your own `sudo`; then `chezmoi init --apply` for the settings chezmoi still owns. Copy the ignored `config/agents/local/` from another Mac first, or activation skips those files. No password is captured by this repository or an agent.
+It skips finished steps and walks through: Command Line Tools; Homebrew from its pinned, checksum-verified `Homebrew.pkg`; Nix from the pinned NixOS/nix-installer 2.35.4 (user-profile modification disabled); `just build` and `just review`; activation with your own `sudo`; then personal settings (YubiKey keys, Git identity, SSH). chezmoi is no longer used on macOS. When the ignored `config/agents/local/` is missing it offers to restore this profile's backup from Vaultwarden; otherwise activation skips those files. No password is captured by this repository or an agent.
 
 Each `hosts/<name>.nix` is a profile: the flake builds every file there, so adding a machine or user needs no flake edit. For a name without a file, the bootstrap writes one from the current user, home and architecture with `scripts/new-host.py`; commit it in your fork. A host may set `checkout` and `skillsCheckout` when the repositories are not under `~/dev/shangkuei/`.
 
@@ -42,7 +42,7 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - nix-darwin: reviewed system layer and explicitly chosen desktop/system values.
 - Home Manager: user packages, zsh, Git, SSH, Hammerspoon, editors (Neovim, Zed, VS Code formatters), engineering-skills agent and skill links, and the guarded agent instruction, settings and hook files.
 - Homebrew: apps, fonts, `openssh` and `code-cli`; nix-darwin declares them without activation upgrades or cleanup. Orca keeps its own installer because it has no cask.
-- Existing chezmoi/user sources: a few personal files and agent credentials until explicit setting-by-setting handover.
+- chezmoi: nothing on macOS since 2026-12-21; it still serves Linux and Windows. Agent credentials stay with each app.
 
 See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 
