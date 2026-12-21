@@ -1,4 +1,4 @@
-<!-- source-sha256: d9cf3a603adcf8bdd64a6ec94d7c7a5c815ee604db9753acd34eb8f5aab10cec -->
+<!-- source-sha256: e614bbeb607ded79744be75de9b075f0f2cafd05cc42a2b584b63b4a44b34b97 -->
 
 # 個人 Agent 環境實作
 
@@ -19,6 +19,8 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 ## Agent 設定
 
 [`config/agents/`](config/agents/README.md) 保存所有 agent 共用的全域指示，並列出全機的指示、設定和 hook 檔案。Home Manager 連結 engineering-skills 的 agent 和 skill，並在啟用時以受保護的複本寫入這些檔案。switch 前執行 `just agents-review`，逐一查看差異並決定寫入、跳過或收回；`just check-agents` 回報目前狀態。
+
+Git 身分（姓名、email、SSH 簽章金鑰）屬於個人資料：啟用時若 `rbw` 已解鎖，會從 Vaultwarden 的 `git-identity` 項目寫入 `~/.config/git/identity`，否則讀取被 Git 忽略的 `config/git/local.env`（範本見 `config/git/local.env.example`）。不需 switch 時可執行 `just git-identity` 重新寫入。
 
 ## 初始安裝與啟用 Nix
 

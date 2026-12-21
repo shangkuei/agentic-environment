@@ -199,7 +199,7 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 
 run_wizard() {
-TOTAL_STAGES=7
+TOTAL_STAGES=8
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PROFILE=${1:-laptop}
 case "$PROFILE" in laptop|mac-studio) ;; *) printf 'Use laptop or mac-studio.\n' >&2; exit 2 ;; esac
@@ -267,8 +267,24 @@ subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
 PY_ACTIVATE
 )
 
+stage "Git 身分"
+say "啟用時會從 Vaultwarden 的 git-identity 項目（rbw 已解鎖時）或 config/git/local.env 寫入 Git 身分。"
+if [[ -s "$HOME/.config/git/identity" ]]; then
+  note "已寫入 ~/.config/git/identity。"
+else
+  RBW="/etc/profiles/per-user/$USER/bin/rbw"
+  say "尚未寫入。設定並解鎖 rbw 後再試一次："
+  step "rbw config set base_url <Vaultwarden 網址>；rbw config set email <帳號>；rbw unlock"
+  pause "完成後按 Enter；要略過就直接按 Enter。"
+  if "$RBW" unlocked >/dev/null 2>&1; then
+    (cd "$ENV_ROOT" && python3 -B scripts/git-identity.py --env "$ENV_ROOT/config/git/local.env" --rbw "$RBW")
+  else
+    SKIPPED+=("Git 身分：解鎖 rbw 後執行 just git-identity")
+  fi
+fi
+
 stage "chezmoi 個人設定"
-say "chezmoi 仍負責 SSH、Git、編輯器、Hammerspoon 與 ~/.env.zsh；初始化時會詢問這台機器的資料。"
+say "chezmoi 仍負責 SSH、編輯器與 ~/.env.zsh；初始化時會詢問這台機器的資料。"
 if confirm "現在執行 chezmoi init --apply shangkuei/dotfiles？"; then
   "/etc/profiles/per-user/$USER/bin/chezmoi" init --apply shangkuei/dotfiles
 else

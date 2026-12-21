@@ -16,7 +16,7 @@ in
     # Baseline: stable cross-platform tools where any recent version will do.
     bat bottom chezmoi curl fd gdu gh just lazygit sad watch yq-go
     clang-tools neovim pre-commit prettier shellcheck shfmt yaml-language-server
-    age sops socat nmap openvpn bitwarden-cli gomplate go-jsonnet jsonnet-bundler buf protoc-gen-go
+    age sops socat nmap openvpn bitwarden-cli rbw gomplate go-jsonnet jsonnet-bundler buf protoc-gen-go
     ffmpeg
     # Version-sensitive defaults: a project or cluster that needs another version pins it in its
     # own devShell (direnv), which comes first on PATH inside that directory.

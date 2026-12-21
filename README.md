@@ -18,6 +18,8 @@ Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`)
 
 [`config/agents/`](config/agents/README.md) holds the global instructions for every agent and lists each machine-wide instruction, settings and hook file. Home Manager links the engineering-skills agents and skills, and its activation writes those files as guarded copies. Run `just agents-review` before a switch to see each difference and decide to write, skip or import it. `just check-agents` reports the state.
 
+Git's identity (name, email, SSH signing key) is personal, so activation writes it to `~/.config/git/identity` from the Vaultwarden item `git-identity` when `rbw` is unlocked, or from the ignored `config/git/local.env` (see `config/git/local.env.example`). Run `just git-identity` to refresh it without a switch.
+
 ## Nix bootstrap and activation
 
 Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
