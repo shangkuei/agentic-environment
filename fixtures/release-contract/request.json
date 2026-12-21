@@ -8,22 +8,16 @@
   },
   "overrides": {},
   "observed": {
-    "herdr-app": "0.1.21",
-    "herdr-core": "0.1.23",
     "prepare-pr": "f37ae64e887a0ed723ded6f1500cd9a0a4c9d569",
-    "ghostty": null,
-    "herdr-tui": null,
+    "ghostty": "1.4.1",
     "python3": null,
     "jq": null,
     "ripgrep": null,
-    "codex": null
+    "codex": "0.172.0"
   },
   "upstream": {
-    "herdr-app": "0.1.21",
-    "herdr-core": "0.1.23",
     "prepare-pr": "56577eb4b77393d01604dbf6bc5c28f2b4c90382",
-    "ghostty": "1.4.0",
-    "herdr-tui": null,
+    "ghostty": "1.4.1",
     "python3": null,
     "jq": null,
     "ripgrep": null,

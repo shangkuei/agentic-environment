@@ -31,7 +31,7 @@ class ReleasePlan(unittest.TestCase):
     def setUp(self):
         self.request = json.loads(FIXTURE.read_text())
         self.request["manifest"] = json.loads((ROOT / "config/release/manifest-v1.json").read_text())
-        self.request["manifest"]["exceptions"] = [{"capability": "herdr-app", "observed": "0.1.21", "reason": "Illustrative fixture exception only."}]
+        self.request["manifest"]["exceptions"] = [{"capability": "ghostty", "observed": "1.4.1", "reason": "Illustrative fixture exception only."}]
 
     def test_committed_manifest_preserves_existing_owners(self):
         manifest = json.loads((ROOT / "config/release/manifest-v1.json").read_text())
@@ -40,7 +40,7 @@ class ReleasePlan(unittest.TestCase):
         self.assertEqual(reserved, {"home:shell": "chezmoi", "home:ghostty-daily": "chezmoi",
                                     "home:codex-private": "local", "system:nix-installer": "nix-installer",
                                     "home:skills-daily": "local", "system:codex-executable": "homebrew",
-                                    "system:herdr-app-core-lifecycle": "vendor", "home:chezmoi-other-files": "chezmoi",
+                                    "home:chezmoi-other-files": "chezmoi",
                                     "home:vscode-settings-sync": "existing-owner"})
 
     def test_committed_manifest_is_read_by_the_command(self):
@@ -163,11 +163,11 @@ class ReleasePlan(unittest.TestCase):
         result = run(request)
         self.assertEqual(result.returncode, 0, result.stderr)
         diff = json.loads(result.stdout)["diff"]
-        self.assertEqual(diff["herdr-app"]["status"], "approved-exception")
-        self.assertEqual(diff["herdr-core"]["status"], "unexpected-drift")
+        self.assertEqual(diff["ghostty"]["status"], "approved-exception")
+        self.assertEqual(diff["codex"]["status"], "unexpected-drift")
         self.assertEqual(diff["prepare-pr"]["status"], "upstream-different")
-        self.assertEqual(diff["ghostty"]["status"], "unobserved")
-        self.assertEqual(diff["herdr-app"]["upstreamStatus"], "newer")
+        self.assertEqual(diff["python3"]["status"], "unobserved")
+        self.assertEqual(diff["ghostty"]["upstreamStatus"], "newer")
         self.assertEqual(diff["prepare-pr"]["upstreamStatus"], "different-unordered")
 
     def test_unresolved_approved_version_is_not_reported_as_drift(self):
