@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "repositories": {
+    "context": "0558c3a6393d5658297550ca7c696f803c97ecb9",
+    "skills": "f37ae64e887a0ed723ded6f1500cd9a0a4c9d569"
+  },
+  "lock": {
+    "name": "flake.lock",
+    "sha256": "b94515f9f6d6d99982e164253327c14511ab9664b03e6c81cdc7ff0e5b6fa9d2"
+  },
+  "skill": {
+    "name": "prepare-pr",
+    "blob": "d8d89a3f8e1500d231a0d62504ebe79e78838df5"
+  },
+  "targets": {
+    "laptop": {
+      "inventoryId": "laptop-01",
+      "system": "aarch64-darwin",
+      "role": "reference",
+      "status": "candidate"
+    },
+    "mac-studio": {
+      "inventoryId": "mac-studio-01",
+      "system": "aarch64-darwin",
+      "role": "reproduction",
+      "status": "candidate"
+    },
+    "linux": {
+      "inventoryId": "unassigned",
+      "system": "x86_64-linux",
+      "role": "interactive",
+      "status": "candidate"
+    },
+    "wsl": {
+      "inventoryId": "unassigned",
+      "system": "x86_64-linux",
+      "role": "interactive",
+      "status": "candidate"
+    }
+  },
+  "capabilities": {
+    "herdr-app": {
+      "version": "0.1.18",
+      "verification": "vendor signature and sha256",
+      "source": "https://releases.herdr.dev/app/0.1.18/herdr-app-macos-aarch64.tar.gz",
+      "sha256": "fd646b4a6db2c3e9b4700be7d10153440cb799c960b082d4ab60a5fd63f9372a",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "herdr-core": {
+      "version": "0.1.22",
+      "verification": "vendor signature and sha256",
+      "source": "https://releases.herdr.dev/core/0.1.22/herdr-core-macos-aarch64.tar.gz",
+      "sha256": "90798daadefa8d126b90ef0bcdbe9c7dda9c6cfbf011a247065ab5da348f350e",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "prepare-pr": {
+      "version": "f37ae64e887a0ed723ded6f1500cd9a0a4c9d569",
+      "verification": "git blob",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "ghostty": {
+      "version": "1.4.0",
+      "verification": "reported version",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "herdr-tui": {
+      "version": "0.9.5",
+      "verification": "sha256",
+      "source": "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-aarch64",
+      "sha256": "fb77c2232a05a8035421382c894392f4174e4e38a18e48af3dd0290157c3a7e2",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "python3": {
+      "version": null,
+      "verification": "evaluate pinned nixpkgs separately",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "jq": {
+      "version": null,
+      "verification": "evaluate pinned nixpkgs separately",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "ripgrep": {
+      "version": null,
+      "verification": "evaluate pinned nixpkgs separately",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    "codex": {
+      "version": "0.171.0",
+      "verification": "observed Homebrew version; recheck separately",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    }
+  },
+  "ownership": [
+    {
+      "destination": "home:shell",
+      "owner": "chezmoi",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:ghostty-daily",
+      "owner": "chezmoi",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:codex-private",
+      "owner": "local",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:ghostty-validation",
+      "owner": "home-manager",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:herdr-validation",
+      "owner": "home-manager",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "system:desktop",
+      "owner": "nix-darwin",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:herdr-baseline",
+      "owner": "home-manager",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:herdr-programs",
+      "owner": "home-manager",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "system:zlogin",
+      "owner": "nix-darwin",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "system:homebrew-codex",
+      "owner": "nix-darwin",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:managed-packages",
+      "owner": "home-manager",
+      "disposition": "write",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "system:nix-installer",
+      "owner": "nix-installer",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:skills-daily",
+      "owner": "local",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "system:codex-executable",
+      "owner": "homebrew",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "system:herdr-app-core-lifecycle",
+      "owner": "vendor",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:chezmoi-other-files",
+      "owner": "chezmoi",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    },
+    {
+      "destination": "home:vscode-settings-sync",
+      "owner": "existing-owner",
+      "disposition": "reserved",
+      "systems": [
+        "aarch64-darwin"
+      ]
+    }
+  ],
+  "overrideAllowlist": {
+    "desktop:dock.show-recents": [
+      false,
+      true
+    ]
+  },
+  "exceptions": [],
+  "previousRelease": null,
+  "desktop": {
+    "common": {
+      "dock.show-recents": false,
+      "finder.FXPreferredViewStyle": "clmv",
+      "com.apple.dock:tilesize": 43.0
+    },
+    "laptop": {
+      "com.apple.AppleMultitouchTrackpad:Clicking": 0,
+      "com.apple.AppleMultitouchTrackpad:Dragging": 0,
+      "com.apple.AppleMultitouchTrackpad:TrackpadRightClick": true,
+      "com.apple.AppleMultitouchTrackpad:TrackpadThreeFingerDrag": false,
+      "com.apple.AppleMultitouchTrackpad:TrackpadThreeFingerTapGesture": 0,
+      "com.apple.AppleMultitouchTrackpad:FirstClickThreshold": 1,
+      "com.apple.AppleMultitouchTrackpad:SecondClickThreshold": 1,
+      "com.apple.driver.AppleBluetoothMultitouch.trackpad:Clicking": 0,
+      "com.apple.driver.AppleBluetoothMultitouch.trackpad:Dragging": 0,
+      "com.apple.driver.AppleBluetoothMultitouch.trackpad:TrackpadRightClick": true,
+      "com.apple.driver.AppleBluetoothMultitouch.trackpad:TrackpadThreeFingerDrag": false,
+      "com.apple.driver.AppleBluetoothMultitouch.trackpad:TrackpadThreeFingerTapGesture": 0
+    },
+    "mac-studio": {}
+  }
+}

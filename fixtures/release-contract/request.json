@@ -1,0 +1,32 @@
+{
+  "operation": "plan",
+  "target": "laptop",
+  "environmentRevision": "6ba413b622118908e0cf06b85720b5ac17fdfbb9",
+  "skill": {
+    "revision": "f37ae64e887a0ed723ded6f1500cd9a0a4c9d569",
+    "blob": "d8d89a3f8e1500d231a0d62504ebe79e78838df5"
+  },
+  "overrides": {},
+  "observed": {
+    "herdr-app": "0.1.21",
+    "herdr-core": "0.1.23",
+    "prepare-pr": "f37ae64e887a0ed723ded6f1500cd9a0a4c9d569",
+    "ghostty": null,
+    "herdr-tui": null,
+    "python3": null,
+    "jq": null,
+    "ripgrep": null,
+    "codex": null
+  },
+  "upstream": {
+    "herdr-app": "0.1.21",
+    "herdr-core": "0.1.23",
+    "prepare-pr": "56577eb4b77393d01604dbf6bc5c28f2b4c90382",
+    "ghostty": "1.4.0",
+    "herdr-tui": null,
+    "python3": null,
+    "jq": null,
+    "ripgrep": null,
+    "codex": null
+  }
+}

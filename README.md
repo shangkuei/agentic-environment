@@ -8,7 +8,13 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build`, `just review` and `just activate` to build, review and switch this Mac's profile (`AGENTIC_ENVIRONMENT_PROFILE`, e.g. `shangkuei-air`; name it explicitly before the first activation); each prints its steps as it goes.
 
+On pull request activity, GitHub Actions runs **PR tests / Offline tests** against the exact PR head. The hosted job runs `just test` in an unprivileged, network-isolated Linux container with a read-only checkout and disposable fixture storage. A new workflow can run on the PR that introduces it, but it does not backfill a check for existing pull requests. A later eligible event on an existing PR can start a run only if its resulting PR merge ref contains the workflow.
+
 Run `just update` to move nixpkgs, nix-darwin and Home Manager to their release branch heads, build, and list package changes; commit, then `just review`. Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change, and points to `just update` when a Nix input moved. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
+
+## Offline release preview
+
+The [v1 release contract](docs/release-contract.md) previews candidate profiles and compares explicitly supplied versions without reading a machine or changing its configuration. It does not authorize activation or migrate daily files.
 
 ## Current tool direction
 

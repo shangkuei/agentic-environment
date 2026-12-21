@@ -1,4 +1,4 @@
-<!-- source-sha256: 9094c3556221457ebbf6c91efb7e50b245c908c0203bf3713e75f370bb36da47 -->
+<!-- source-sha256: 30cf4a07e86b52db49034bd6bab8d4fcf9ed105a2e938a767b88f6421aa34d4e -->
 
 # 個人 Agent 環境實作
 
@@ -10,7 +10,13 @@
 
 確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build`、`just review`、`just activate` 建置、審閱並啟用這台 Mac 的設定檔（`AGENTIC_ENVIRONMENT_PROFILE`，例如 `shangkuei-air`；第一次啟用前請明確指定），每個指令都會逐步顯示進度。
 
+PR 事件會讓 GitHub Actions 對該 PR 的 head 提交執行 **PR tests / Offline tests**。託管工作在無特權、隔離外部網路的 Linux 容器內執行 `just test`，使用唯讀的原始碼與可丟棄的測試暫存空間。新工作流程可在加入它的 PR 上執行，但不會替已開啟的 PR 補跑。既有 PR 必須有新的合格事件，且該事件產生的 PR 合併 ref 包含工作流程，才可能啟動測試。
+
 用 `just update` 把 nixpkgs、nix-darwin 與 Home Manager 移到各自發布分支的最新 commit，建置並列出套件變更；commit 後再執行 `just review`。用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示；Nix 輸入有新版本時會提示執行 `just update`。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
+
+## 離線版本預覽
+
+[v1 版本契約](docs/release-contract.md)僅以明示資料預覽候選 profile 與比較版本，不讀取機器狀態，也不變更設定。它不授權啟用或遷移日常檔案。
 
 ## 工具方向
 
