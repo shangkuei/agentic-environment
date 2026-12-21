@@ -4,7 +4,7 @@
 # (Linux), is sourced after them.
 # Spec: agentic-environment-context .scratch/shell-handover/spec.md
 let
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv) isDarwin;
   home = config.home.homeDirectory;
   vscodeCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin";
   agenticRepo = host.checkout;
@@ -57,13 +57,6 @@ in
     ];
     shellAliases.tree = "tree -a -I .git";
     initContent = lib.mkMerge [
-      # Linux keeps its shared tmux session when a shell starts directly in Ghostty.
-      (lib.mkIf isLinux (lib.mkOrder 400 ''
-        if [[ -o interactive && -z ''${TMUX-} && ''${TERM_PROGRAM-} == ghostty &&
-              -n ''${GHOSTTY_RESOURCES_DIR-} ]] && (( $+commands[tmux] )); then
-          exec tmux -u new -A -s main
-        fi
-      ''))
       # Completion directories must be on fpath before oh-my-zsh runs compinit.
       (lib.mkOrder 550 ''
         fpath=($HOME/.config/zsh-completion $fpath)
