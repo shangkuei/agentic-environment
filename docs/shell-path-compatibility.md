@@ -1,5 +1,7 @@
 # Shell PATH compatibility during staged migration
 
+**Superseded on 2026-12-21.** Home Manager's oh-my-zsh setup replaced zsh4humans, so global rc files run again and no user rc resets PATH. The `/etc/zlogin` bridge and the `check-shell-path --closure` fixture were removed; `check-shell-path` still checks the actual `-lc` and `-lic` shells. The rest of this page is history.
+
 The PATH change was activated at `990b9f9de676e9e0c911ecde6a0852fff3e9e035`; the later current-habits desktop activation now runs `2bb7097d0c29ef83c715a178d67025f0838cedc2` with that same shell bridge. The owner's original shell sources remain owned by chezmoi/zsh4humans. Both actual login-shell modes and a controlled-initial-PATH non-login interactive shell now pass after a narrow fix in that existing owner. Documentation-only revisions after this checkpoint do not change the active Nix revision.
 
 ## Diagnosis and failed scope assumptions
@@ -43,7 +45,7 @@ Source provenance at the applied checkpoint:
 
 Receipts: `.runs/20261119T015654Z-owner-path-compatibility/{proposal.json,applied-receipt.json,non-login-check.json,source.patch,target.diff}`. Private startup stdout/stderr and personal key paths were suppressed. The owner also reported PASS in the integrated ChatGPT terminal; this is owner-attested operator-terminal evidence, separate from the agent's subprocess checks and Ghostty GUI verification.
 
-For another host, observe its actual rc policy and source owner, then run the real command checks. `--closure` remains a deliberately simplified generated-startup fixture, not full framework acceptance. GUI config loading, chosen desktop/system values, physical Mac Studio reproduction, reviewed source-history record and eventual default Ghostty cutover remain separate concerns.
+For another host, observe its actual rc policy and source owner, then run the real command checks. GUI config loading, chosen desktop/system values, physical Mac Studio reproduction, reviewed source-history record and eventual default Ghostty cutover remain separate concerns.
 
 
 ## Actual-TTY automatic tmux repair — 2026-11-23

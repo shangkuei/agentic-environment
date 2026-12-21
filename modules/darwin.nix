@@ -14,9 +14,6 @@
   # Keep existing Homebrew/CLI bootstrap tools reachable in noninteractive login
   # shells, after managed/system commands. Their owners remain unchanged.
   environment.systemPath = lib.mkAfter [ "/opt/homebrew/bin" "$HOME/.local/bin" ];
-  # /etc/zprofile precedes the current user's PATH-resetting ~/.zshrc. A login
-  # hook runs later and only appends missing managed paths, preserving user rc.
-  environment.etc."zlogin".text = builtins.readFile ../config/shell/login-path.zsh;
   # Home Manager's zsh (oh-my-zsh) runs compinit and sets the prompt; skip the system copies.
   programs.zsh.enableCompletion = false;
   programs.zsh.enableBashCompletion = false;
