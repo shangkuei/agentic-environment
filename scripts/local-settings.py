@@ -32,6 +32,8 @@ VAULT_ITEMS = {
 # AGENT_PREFERENCES selects optional agent instructions (see agents-sync.py); it writes nothing here.
 KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS", "AGENT_PREFERENCES"}
 DEFAULT_ALLOWED_SIGNERS = "~/.ssh/allowed_signers"
+# Names offered for AGENT_PREFERENCES; --ask runs from a checkout, where this folder exists.
+PREFERENCES = Path(__file__).resolve().parents[1] / "config/agents/preferences"
 # Prompts for --ask, in the order a new user fills them in.
 QUESTIONS = [
     ("GIT_USER_NAME", "Git name"),
@@ -40,7 +42,7 @@ QUESTIONS = [
     ("SSH_GITHUB_IDENTITY", "SSH private key for github.com (empty: ssh defaults)"),
     ("SSH_AGENT_KEYS", "Keys to add to the ssh-agent, space-separated"),
     ("SMB_MOUNTS", "SMB shares to mount, space-separated //host/share=~/dir (password from Vaultwarden item smb)"),
-    ("AGENT_PREFERENCES", "Optional agent preferences, space-separated names from config/agents/preferences/"),
+    ("AGENT_PREFERENCES", "Optional agent preferences, space-separated ({available})"),
 ]
 
 
@@ -136,7 +138,9 @@ def agent_keys(values):
 def ask(values, read=input):
     """Prompt for each value, keeping the current one on an empty answer."""
     answers = dict(values)
+    available = ", ".join(sorted(path.stem for path in PREFERENCES.glob("*.md"))) or "none found"
     for key, label in QUESTIONS:
+        label = label.format(available=available)
         current = values.get(key, "")
         answer = read(f"{label}{f' [{current}]' if current else ''}: ").strip()
         if answer:

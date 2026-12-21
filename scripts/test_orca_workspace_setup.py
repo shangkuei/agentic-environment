@@ -122,6 +122,20 @@ class SetupScript(Workspace):
         with self.assertRaisesRegex(setup.SetupError, "may only use"):
             self.run_setup()
 
+    def test_file_from_before_the_record_blocks(self):
+        # Workspaces made by the older script have no record; their files are the owner's to remove.
+        (self.root / "AGENTS.md").write_text("older generated rules")
+        with self.assertRaisesRegex(setup.SetupError, "AGENTS.md"):
+            self.run_setup()
+
+    def test_member_symlink_out_of_the_workspace_is_rejected(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        (self.root / "link").symlink_to(outside.name)
+        self.manifest(["link"])
+        with self.assertRaisesRegex(setup.SetupError, "outside the workspace"):
+            self.run_setup()
+
     def test_requires_orca_manifest(self):
         (self.root / setup.MANIFEST).unlink()
         with self.assertRaisesRegex(setup.SetupError, "not an Orca task-folder"):
@@ -156,6 +170,13 @@ class ScopedGuard(Workspace):
         result = self.guard("cd skills && git commit --no-verify -m x", self.root)
         self.assertEqual(2, result.returncode)
         self.assertEqual(str(self.root / "skills"), json.loads(result.stdout)["cwd"])
+
+    def test_member_named_next_to_shell_punctuation_runs_the_guard(self):
+        # A redirect or subshell right after the name must not hide the commit from the guard.
+        for command in ("cd skills>/dev/null && git commit --no-verify -m x", "pushd skills>/dev/null; git push",
+                        "(cd skills && git commit -m x)"):
+            with self.subTest(command=command):
+                self.assertEqual(2, self.guard(command, self.root).returncode)
 
     def test_longer_folder_name_does_not_match_the_member(self):
         # "skills" must not match "skills-context"; that commit belongs to another repo.

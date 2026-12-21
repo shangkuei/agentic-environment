@@ -171,7 +171,10 @@ def write_all(root, files):
     for rel, text in files.items():
         if status[rel] != "unchanged":
             write_atomic(root / rel, text)
-    write_atomic(root / RECORD, json.dumps({rel: digest(text) for rel, text in files.items()}, indent=2) + "\n")
+    # Keep entries for generated files no longer planned but still on disk, so a later run can refresh them.
+    kept = {rel: value for rel, value in record.items() if rel not in files and (root / rel).exists()}
+    written = {rel: digest(text) for rel, text in files.items()}
+    write_atomic(root / RECORD, json.dumps({**kept, **written}, indent=2, sort_keys=True) + "\n")
     return status
 
 
@@ -194,7 +197,7 @@ def main(argv):
     root = Path(args.workspace).resolve()
     try:
         status = write_all(root, planned_files(root))
-    except (SetupError, OSError) as e:
+    except (SetupError, OSError, UnicodeDecodeError) as e:
         print(f"orca-workspace-setup: {e}", file=sys.stderr)
         return 1
     for rel, state in status.items():

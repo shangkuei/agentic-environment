@@ -20,8 +20,8 @@ BLOCK = 2   # Claude Code: exit 2 blocks the call and shows stderr to the agent
 
 
 def names(command, rel):
-    """Whether the command names the member folder as a whole path segment, not part of a longer name."""
-    return re.search(rf"(^|[\s/\"'=]){re.escape(rel)}(/|[\s\"';&|)]|$)", command) is not None
+    """Whether the command names the member folder, bounded by anything that can't be part of a name."""
+    return re.search(rf"(?<![A-Za-z0-9._-]){re.escape(rel)}(?![A-Za-z0-9._-])", command) is not None
 
 
 def main(argv):
@@ -42,8 +42,9 @@ def main(argv):
         return BLOCK
     scoped = {**event, "cwd": str(member)}
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(member)}
-    return subprocess.run([sys.executable, str(guard)], input=json.dumps(scoped), text=True,
+    code = subprocess.run([sys.executable, str(guard)], input=json.dumps(scoped), text=True,
                           env=env).returncode
+    return code if code in (0, BLOCK) else BLOCK   # a crashed guard blocks too
 
 
 if __name__ == "__main__":
