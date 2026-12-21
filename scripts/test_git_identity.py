@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -43,6 +44,17 @@ class GitIdentityTests(unittest.TestCase):
     def test_vault_item_without_identity_is_rejected(self):
         with self.assertRaises(ValueError):
             identity.from_vault({"data": {"username": "me@example.com"}, "fields": []})
+
+    def test_invalid_env_warns_and_keeps_the_current_identity(self):
+        with TemporaryDirectory() as folder:
+            env, target = Path(folder) / "local.env", Path(folder) / "identity"
+            env.write_text("GIT_USER_EMIAL=typo\n")
+            target.write_text("[user]\n\tname = kept\n")
+            result = subprocess.run([sys.executable, "-B", str(SCRIPT), "--env", str(env), "--target", str(target)],
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0)  # activation continues
+            self.assertIn("warning", result.stdout)
+            self.assertEqual(target.read_text(), "[user]\n\tname = kept\n")
 
     def test_rendered_file_reads_back_through_git(self):
         with TemporaryDirectory() as folder:

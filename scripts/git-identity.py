@@ -133,7 +133,9 @@ def main():
     try:
         values = parse_env(args.env.read_text())
     except ValueError as error:
-        raise SystemExit(f"Git identity: {args.env}: {error}")
+        # A typo here must not stop the rest of activation; keep the identity already written.
+        print(f"Git identity: warning: {args.env}: {error}. Keeping the current identity.")
+        return
     render(settings(values), args.target, args.git)
 
 
