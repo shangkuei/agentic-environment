@@ -15,8 +15,11 @@ parser.add_argument("--json", action="store_true", help="print the summary as JS
 args = parser.parse_args()
 STAGES = 6
 def step(number, text):
-    """Progress goes to stderr so stdout stays the result."""
-    print(f"\033[1;36m==> [{number}/{STAGES}] {text}\033[0m", file=sys.stderr, flush=True)
+    """Progress goes to stderr so stdout stays the result; under activate.py it is a sub-step."""
+    if os.environ.get("AGENTIC_SUBSTEPS"):
+        print(f"    \033[36m-> [{number}/{STAGES}]\033[0m {text}", file=sys.stderr, flush=True)
+    else:
+        print(f"\033[1;36m==> [{number}/{STAGES}] {text}\033[0m", file=sys.stderr, flush=True)
 step(1, f"Evaluating the {args.profile} configuration")
 closure = (ROOT / f"result-{args.profile}").resolve(strict=True)
 if not str(closure).startswith("/nix/store/"):
