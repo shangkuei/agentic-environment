@@ -36,6 +36,8 @@ in
     defaultKeymap = "emacs";
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
+    # Up/Down search history for the typed text; Ctrl-R (fzf) stays the fuzzy search.
+    historySubstringSearch.enable = true;
     history = {
       path = "${config.xdg.stateHome}/zsh/history";
       size = 50000;
@@ -44,7 +46,7 @@ in
     setOptions = [ "GLOB_DOTS" "NO_AUTO_MENU" ];
     oh-my-zsh = {
       enable = true;
-      plugins = [ "aliases" "fzf" "gitignore" "sudo" "z" "gcloud" ];
+      plugins = [ "aliases" "fzf" "gitignore" "sudo" "gcloud" ];
     };
     plugins = [
       { name = "fzf-tab"; src = pkgs.zsh-fzf-tab; file = "share/fzf-tab/fzf-tab.plugin.zsh"; }
@@ -130,6 +132,8 @@ in
     defaultOptions = [ "--height 40%" "--reverse" "--border" ];
   };
   programs.starship.enable = true;
+  # `z <dir>` jumps by frecency; `zi` picks with fzf. Replaces oh-my-zsh's z plugin.
+  programs.zoxide.enable = true;
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
