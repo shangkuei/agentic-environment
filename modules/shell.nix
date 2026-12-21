@@ -1,0 +1,110 @@
+{ config, lib, pkgs, ... }:
+# Interactive zsh for macOS and Linux: oh-my-zsh plugins and a starship prompt.
+# ~/.env.zsh (PATH entries, variables, ssh-agent) stays with chezmoi and is sourced last.
+# Spec: agentic-environment-context .scratch/shell-handover/spec.md
+let
+  inherit (pkgs.stdenv) isDarwin isLinux;
+  home = config.home.homeDirectory;
+  vscodeCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin";
+  agenticRepo = "${home}/dev/shangkuei/agentic-environment";
+  k = pkgs.fetchFromGitHub {
+    owner = "supercrabtree";
+    repo = "k";
+    rev = "e2bfbaf3b8ca92d6ffc4280211805ce4b8a8c19e";
+    hash = "sha256-32rJjBzqS2e6w/L78KMNwQRg4E3sqqdAmb87XEhqbRQ=";
+  };
+in
+{
+  home.sessionVariables = {
+    EDITOR = "nvim";
+    VISUAL = "nvim";
+    PAGER = "less";
+    LANG = "en_US.UTF-8";
+    LC_ALL = "en_US.UTF-8";
+    LC_TYPE = "en_US.UTF-8";
+    LESS = "-R -i -M -S -x4";
+    LESSHISTFILE = "${config.xdg.stateHome}/less/history";
+  } // lib.optionalAttrs isDarwin { BROWSER = "open"; };
+
+  programs.zsh = {
+    enable = true;
+    # Keep ~/.zshrc and ~/.zprofile (Docker Desktop's PATH line) instead of moving to ZDOTDIR.
+    dotDir = home;
+    defaultKeymap = "emacs";
+    autosuggestion.enable = true;
+    syntaxHighlighting.enable = true;
+    history = {
+      path = "${config.xdg.stateHome}/zsh/history";
+      size = 50000;
+      save = 50000;
+    };
+    setOptions = [ "GLOB_DOTS" "NO_AUTO_MENU" ];
+    oh-my-zsh = {
+      enable = true;
+      plugins = [ "aliases" "fzf" "gitignore" "sudo" "z" "gcloud" ];
+    };
+    plugins = [
+      { name = "fzf-tab"; src = pkgs.zsh-fzf-tab; file = "share/fzf-tab/fzf-tab.plugin.zsh"; }
+      { name = "fzf-git"; src = pkgs.fzf-git-sh; file = "share/fzf-git-sh/fzf-git.sh"; }
+      { name = "k"; src = k; file = "k.plugin.zsh"; }
+    ];
+    shellAliases.tree = "tree -a -I .git";
+    initContent = lib.mkMerge [
+      # Linux keeps its shared tmux session when a shell starts directly in Ghostty.
+      (lib.mkIf isLinux (lib.mkOrder 400 ''
+        if [[ -o interactive && -z ''${TMUX-} && ''${TERM_PROGRAM-} == ghostty &&
+              -n ''${GHOSTTY_RESOURCES_DIR-} ]] && (( $+commands[tmux] )); then
+          exec tmux -u new -A -s main
+        fi
+      ''))
+      # Completion directories must be on fpath before oh-my-zsh runs compinit.
+      (lib.mkOrder 550 ''
+        fpath=($HOME/.config/zsh-completion $fpath)
+        ${lib.optionalString isDarwin "fpath=($HOME/.docker/completions $fpath)"}
+      '')
+      (lib.mkOrder 1000 ''
+        path=(/usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin $path)
+        export PYENV_ROOT="$HOME/.pyenv"
+        if [[ -d $PYENV_ROOT/bin ]]; then
+          path=($PYENV_ROOT/bin $path)
+          eval "$(pyenv init - zsh)"
+        fi
+        [[ -r $HOME/.env.zsh ]] && source $HOME/.env.zsh
+        ${lib.optionalString isDarwin ''
+          # Prefer this VS Code application's CLI over the separate Homebrew code-cli.
+          [[ -x "${vscodeCli}/code" ]] && path=("${vscodeCli}" $path)
+        ''}
+        alias ls="''${aliases[ls]:-ls} -A"
+        autoload -Uz zmv
+        unalias md 2>/dev/null  # oh-my-zsh's mkdir alias; md also enters the directory
+        function md() { [[ $# == 1 ]] && mkdir -p -- "$1" && cd -- "$1" }
+        compdef _directories md
+        bindkey '^_' undo         # Ctrl+/
+        bindkey '^[[Z' undo       # Shift+Tab
+        bindkey '^[/' redo        # Option+/
+        ${lib.optionalString isDarwin ''
+          # Start the weekly version check on the first interactive Mac shell that needs it.
+          if [[ -o interactive && -t 1 && -r "${agenticRepo}/scripts/check-updates.py" ]] &&
+             (( $+commands[just] )); then
+            command just --justfile "${agenticRepo}/justfile" check-updates --on-shell-open 2>/dev/null || true
+          fi
+        ''}
+      '')
+    ];
+  };
+
+  # The oh-my-zsh fzf plugin sets the key bindings; Home Manager only installs fzf.
+  programs.fzf = {
+    enable = true;
+    enableZshIntegration = false;
+  };
+  programs.starship.enable = true;
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    config = {
+      global = { load_dotenv = true; strict_env = true; };
+      whitelist.prefix = [ ];
+    };
+  };
+}

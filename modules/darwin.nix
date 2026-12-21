@@ -17,6 +17,10 @@
   # /etc/zprofile precedes the current user's PATH-resetting ~/.zshrc. A login
   # hook runs later and only appends missing managed paths, preserving user rc.
   environment.etc."zlogin".text = builtins.readFile ../config/shell/login-path.zsh;
+  # Home Manager's zsh (oh-my-zsh) runs compinit and sets the prompt; skip the system copies.
+  programs.zsh.enableCompletion = false;
+  programs.zsh.enableBashCompletion = false;
+  programs.zsh.promptInit = "";
   # Add only explicitly chosen values after recording current ownership.
   system.defaults = desktopDefaults;
   # Agent CLIs and apps the owner selected through Homebrew. Orca has no cask (the `orca` cask is
