@@ -165,6 +165,9 @@ def weekly(on_shell_open):
         if on_shell_open and state.pop("notice", None):
             write_state(path, state)
             print("本週版本巡檢有新發現。到 agentic-environment 執行 just check-updates --last 查看結果。")
+            checks = state.get("report", {}).get("checks", {}).values()
+            if any("release branch moved" in data.get("changes", []) for data in checks):
+                print("Nix 輸入有新版本：執行 just update 建置並查看套件變更。")
         if 0 <= time.time() - state.get("checkedAt", 0) < WEEK:
             return
         if on_shell_open:

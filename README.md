@@ -8,7 +8,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop` followed by `just review laptop` to prepare an activation review.
 
-Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
+Run `just update` to move nixpkgs, nix-darwin and Home Manager to their release branch heads, build, and list package changes; commit, then `just review`. Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change, and points to `just update` when a Nix input moved. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
 
 ## Current tool direction
 
@@ -20,19 +20,15 @@ Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`)
 
 ## Nix bootstrap and activation
 
-Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, run the prepared [Nix wizard](scripts/bootstrap-nix-macos.sh) in your own terminal:
+Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
 
 ```sh
-scripts/bootstrap-nix-macos.sh
+scripts/bootstrap-macos.sh laptop   # or mac-studio
 ```
 
-Its three stages are: review the fixed installer and scope; enter the password directly into `sudo` and review the official installer's plan; verify the Nix executable. No password is captured by this repository or an agent. The installer is pinned to NixOS/nix-installer 2.35.4 with a checked release digest. It creates the Nix store, build users, and daemon service and retains its uninstall receipt; user-profile modification is disabled. It does not activate this repository's system configuration.
+It skips finished steps and walks through: Command Line Tools; Homebrew from its pinned, checksum-verified `Homebrew.pkg`; Nix from the pinned NixOS/nix-installer 2.35.4 (user-profile modification disabled); `just build` and `just review`; activation with your own `sudo`; then `chezmoi init --apply` for the settings chezmoi still owns. Copy the ignored `config/agents/local/` from another Mac first, or activation skips those files. No password is captured by this repository or an agent.
 
-Once that human step is complete:
-
-```sh
-just build laptop
-```
+On non-NixOS Linux, `scripts/bootstrap-linux.sh` installs the same pinned Nix if missing and switches the standalone Home Manager configuration, keeping replaced files as `*.before-home-manager`.
 
 The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review laptop` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
 
@@ -41,8 +37,8 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - NixOS installer: installed Nix version, daemon/build users, and `/etc/nix/nix.conf`; no handover yet.
 - nix-darwin: reviewed system layer and explicitly chosen desktop/system values.
 - Home Manager: user packages, engineering-skills agent and skill links, and the guarded agent instruction, settings and hook files.
-- Homebrew: installs Codex, Claude, Claude Code and Antigravity CLI; nix-darwin declares their presence without activation upgrades or cleanup. Orca keeps its own installer because it has no cask.
-- Existing chezmoi/user sources: current shell, Hammerspoon, unrelated Homebrew packages/update routines, VS Code, and agent credentials until explicit setting-by-setting handover.
+- Homebrew: apps, fonts, `openssh` and `code-cli`; nix-darwin declares them without activation upgrades or cleanup. Orca keeps its own installer because it has no cask.
+- Existing chezmoi/user sources: Hammerspoon, Git, SSH, editors, `~/.env.zsh`, and agent credentials until explicit setting-by-setting handover.
 
 See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 

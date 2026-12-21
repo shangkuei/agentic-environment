@@ -18,6 +18,17 @@ class UpdateCheckTests(unittest.TestCase):
         self.assertEqual(checker.release("1.2.0", "1.1", "v1.2")["changes"], ["repo pin behind"])
         self.assertEqual(checker.release("1.3", None, "1.2")["changes"], ["observed version or pin ahead of upstream"])
 
+    def test_notice_points_to_just_update_when_a_nix_input_moved(self):
+        report = {"checks": {"nixpkgs": {"changes": ["release branch moved"]}}, "localVersionDrift": {}}
+        with TemporaryDirectory() as state, patch.dict(os.environ, {"XDG_STATE_HOME": state}), \
+                patch.object(checker, "scan", return_value=report), \
+                patch.object(checker.time, "time", return_value=checker.WEEK + 1):
+            checker.weekly(on_shell_open=False)
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                checker.weekly(on_shell_open=True)
+            self.assertIn("just update", shown.getvalue())
+
     def test_weekly_gate_and_one_time_notice(self):
         report = {"checks": {"Example": {"changes": ["update available"]}}, "localVersionDrift": {}}
         with TemporaryDirectory() as state, patch.dict(os.environ, {"XDG_STATE_HOME": state}), \
@@ -36,6 +47,7 @@ class UpdateCheckTests(unittest.TestCase):
             with contextlib.redirect_stdout(second):
                 checker.weekly(on_shell_open=True)
             self.assertIn("check-updates --last", first.getvalue())
+            self.assertNotIn("just update", first.getvalue())  # only when a Nix input moved
             self.assertEqual(second.getvalue(), "")
             launch.assert_called_once()
             now.return_value += checker.WEEK

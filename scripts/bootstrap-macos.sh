@@ -199,32 +199,82 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 
 run_wizard() {
-TOTAL_STAGES=3
+TOTAL_STAGES=7
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-banner "Nix macOS 管理員安裝"
+PROFILE=${1:-laptop}
+case "$PROFILE" in laptop|mac-studio) ;; *) printf 'Use laptop or mac-studio.\n' >&2; exit 2 ;; esac
+NIX_DAEMON_PROFILE=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+LOCAL_AGENTS="$HOME/dev/shangkuei/agentic-environment/config/agents/local"
+banner "macOS 環境初始安裝（$PROFILE）"
 
-stage "確認固定版本與安裝範圍"
-say "本程序只安裝 Nix daemon，不套用 nix-darwin、桌面偏好或日常 Ghostty 設定。"
-say "官方安裝程式將建立 /nix、建置使用者與 launchd 服務，並保留解除安裝收據。"
+stage "確認範圍"
+say "依序安裝 Xcode Command Line Tools、Homebrew 與 Nix，建置並審查 $PROFILE 設定，"
+say "由你用 sudo 啟用，最後以 chezmoi 套用其餘個人設定。已完成的步驟會自動略過。"
 say "密碼只輸入 sudo 提示，不會交給 Agent 或寫進設定檔。"
-open_url "https://github.com/NixOS/nix-installer/tree/2.35.4"
-step "閱讀官方說明；下一階段會顯示實際安裝計畫供你確認。"
+[[ "$PROFILE" == mac-studio ]] && warn "先確認 hosts/mac-studio.nix 的使用者名稱、家目錄與系統架構符合這台機器。"
 pause "按 Enter 繼續，或 Ctrl-C 停止。"
 
-stage "在你自己的終端完成管理員安裝"
-INSTALLER=$(python3 "$ENV_ROOT/scripts/bootstrap-user.py" nix-installer)
-say "固定版本：NixOS/nix-installer 2.35.4；下載後會核對 SHA-256。"
-say "接著由 sudo 直接詢問管理員密碼，官方安裝程式會詢問是否執行計畫。"
-sudo "$INSTALLER" install --enable-flakes --no-modify-profile --explain
-
-stage "確認 Nix 並交回建置工作"
-if [[ -r /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]]; then
-  . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+stage "Xcode Command Line Tools"
+if xcode-select -p >/dev/null 2>&1; then
+  note "已安裝：$(xcode-select -p)"
+else
+  xcode-select --install || true
+  step "在跳出的視窗按「安裝」，完成後再回來。"
+  pause "安裝完成後按 Enter。"
+  xcode-select -p >/dev/null 2>&1 || { warn "仍找不到 Command Line Tools，請完成安裝後重跑。"; exit 1; }
 fi
+
+stage "Homebrew"
+if [[ -x /opt/homebrew/bin/brew || -x /usr/local/bin/brew ]]; then
+  note "已安裝。"
+else
+  PKG=$(python3 "$ENV_ROOT/scripts/bootstrap-user.py" homebrew)
+  say "固定版本的官方 Homebrew.pkg，已核對 SHA-256。nix-darwin 之後只宣告套件，不會升級它們。"
+  sudo /usr/sbin/installer -pkg "$PKG" -target /
+fi
+
+stage "Nix"
+if [[ -x /nix/var/nix/profiles/default/bin/nix ]]; then
+  note "已安裝：$(/nix/var/nix/profiles/default/bin/nix --version)"
+else
+  INSTALLER=$(python3 "$ENV_ROOT/scripts/bootstrap-user.py" nix-installer)
+  say "固定版本 NixOS/nix-installer，已核對 SHA-256。官方安裝程式會顯示計畫並詢問是否執行。"
+  sudo "$INSTALLER" install --enable-flakes --no-modify-profile --explain
+fi
+# shellcheck disable=SC1090
+[[ -r "$NIX_DAEMON_PROFILE" ]] && . "$NIX_DAEMON_PROFILE"
 nix --version
-nix --extra-experimental-features 'nix-command flakes' eval --expr '1 + 1'
-say "Nix 已可執行。接著讓 Agent 執行 scripts/nix-build.sh laptop，生成真實 lock file 並建置。"
-say "本程序尚未套用 system configuration；Mac Studio 重現仍待執行。"
+
+stage "建置與審查"
+if [[ ! -d "$LOCAL_AGENTS" ]]; then
+  warn "找不到 $LOCAL_AGENTS。"
+  note "Claude、Codex 與 agy 的本機設定與 hooks 不在 Git 裡；從另一台 Mac 複製過來，否則啟用時會略過這些檔案。"
+  pause "複製好或決定略過後按 Enter。"
+fi
+"$ENV_ROOT/scripts/nix-build.sh" "$PROFILE"
+(cd "$ENV_ROOT" && python3 -B scripts/review-nix-activation.py "$PROFILE")
+step "檢查上方審查結果：unrecognizedEtcCollisions 與 homeManagerUnknownCollisions 應為空。"
+confirm "審查結果沒問題，繼續啟用？" || { note "已停止。處理後重跑本程式即可。"; exit 1; }
+
+stage "啟用（sudo）"
+(cd "$ENV_ROOT" && python3 - "$(cat .runs/nix-activation-review-latest)" "$PROFILE" <<'PY_ACTIVATE'
+import json, pathlib, subprocess, sys
+receipt = pathlib.Path(sys.argv[1]).resolve(strict=True)
+review = json.loads(receipt.read_text())
+subprocess.run([sys.executable, "scripts/review-nix-activation.py", sys.argv[2], "--verify-receipt", str(receipt)], check=True)
+subprocess.run(["/usr/bin/sudo", review["nixEnvExecutable"], "-p", "/nix/var/nix/profiles/system", "--set", review["closure"]], check=True)
+subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
+PY_ACTIVATE
+)
+
+stage "chezmoi 個人設定"
+say "chezmoi 仍負責 SSH、Git、編輯器、Hammerspoon 與 ~/.env.zsh；初始化時會詢問這台機器的資料。"
+if confirm "現在執行 chezmoi init --apply shangkuei/dotfiles？"; then
+  "/etc/profiles/per-user/$USER/bin/chezmoi" init --apply shangkuei/dotfiles
+else
+  SKIPPED+=("chezmoi init --apply shangkuei/dotfiles")
+fi
+note "開一個新的終端機視窗，讓新的 zsh 設定生效。"
 finish
 }
 run_wizard "$@"; exit

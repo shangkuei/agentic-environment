@@ -6,6 +6,30 @@
       "aarch64-darwin": {
         "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-aarch64-darwin",
         "sha256": "42cb8b257ace0bce5a5ee0d5bc36af47a6887004c00e8801940112c6e37beca3"
+      },
+      "x86_64-linux": {
+        "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-x86_64-linux",
+        "sha256": "60f39200fc2690bcf4da7ba3f8b2e4dee0118f487bc9f41cd4e153d1a02dce77"
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/NixOS/nix-installer/releases/download/2.35.4/nix-installer-aarch64-linux",
+        "sha256": "4f02039533e0912cb5e6f819a2abcac87d78e19b76e377c2ee98e5ec10402341"
+      }
+    }
+  },
+  "homebrew": {
+    "version": "7.0.21",
+    "source": "https://api.github.com/repos/Homebrew/brew/releases/tags/7.0.21",
+    "assets": {
+      "aarch64-darwin": {
+        "url": "https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.pkg",
+        "file": "Homebrew.pkg",
+        "sha256": "e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b"
+      },
+      "x86_64-darwin": {
+        "url": "https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.pkg",
+        "file": "Homebrew.pkg",
+        "sha256": "e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b"
       }
     }
   },

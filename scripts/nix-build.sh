@@ -6,7 +6,7 @@ case "$HOST_PROFILE" in laptop|mac-studio) ;; *) printf 'Use laptop or mac-studi
 if ! command -v nix >/dev/null 2>&1 && [[ -r /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]]; then
   . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 fi
-command -v nix >/dev/null 2>&1 || { printf 'Nix is not installed. Run scripts/bootstrap-nix-macos.sh in your terminal.\n' >&2; exit 127; }
+command -v nix >/dev/null 2>&1 || { printf 'Nix is not installed. Run scripts/bootstrap-macos.sh in your terminal.\n' >&2; exit 127; }
 cd "$ENV_ROOT"
 # Generate the real lock file with Nix; never synthesize narHash values by hand.
 nix --extra-experimental-features 'nix-command flakes' flake lock
