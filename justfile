@@ -76,9 +76,17 @@ yubikey-keys:
 mount:
     python3 -B scripts/smb-mount.py
 
-# Compare Orca's preferences with config/orca/<profile>.json and say what to change; `snapshot` saves them instead.
-orca-settings command="check":
-    python3 -B scripts/orca-settings.py {{command}}
+# Review Orca preference differences: import Orca's value, or keep the repo's and set it in Orca.
+orca-review:
+    python3 -B scripts/orca-settings.py review
+
+# Check that Orca's preferences match config/orca/<profile>.json.
+check-orca:
+    python3 -B scripts/orca-settings.py check
+
+# Replace config/orca/<profile>.json with all of Orca's current preferences.
+orca-snapshot:
+    python3 -B scripts/orca-settings.py snapshot
 
 # Review agent instruction, settings and hook file differences before a switch.
 agents-review:

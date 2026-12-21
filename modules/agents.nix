@@ -10,6 +10,7 @@ let
     root = ../scripts;
     fileset = lib.fileset.unions [ ../scripts/agents-sync.py ../scripts/vault_items.py ];
   };
+  orcaSettings = lib.fileset.toSource { root = ../scripts; fileset = ../scripts/orca-settings.py; };
 
   agents = [ "accessibility-auditor" "code-reviewer" "security-auditor" "test-engineer" "web-performance-auditor" ];
   skills = [
@@ -39,5 +40,11 @@ in {
   home.activation.agentFiles = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${pkgs.python3}/bin/python3 -B ${agentsSync}/agents-sync.py apply --profile ${lib.escapeShellArg host.name} \
       --config ${../config/agents} --local ${lib.escapeShellArg localDir} --rbw ${pkgs.rbw}/bin/rbw
+  '';
+
+  # Orca has no settings CLI, so activation only reports differences; `just orca-review` settles them.
+  home.activation.orcaSettings = lib.hm.dag.entryAfter [ "agentFiles" ] ''
+    run ${pkgs.python3}/bin/python3 -B ${orcaSettings}/orca-settings.py apply --profile ${lib.escapeShellArg host.name} \
+      --saved ${../config/orca} || true
   '';
 }

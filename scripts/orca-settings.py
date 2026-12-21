@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
-"""Snapshot Orca's preferences into the repo and guide changes; never writes to Orca.
+"""Review Orca's preferences against config/orca/<profile>.json; never writes to Orca.
 
-Orca keeps settings in its own SQLite database with no CLI to change them, so this only reads.
-  snapshot  write the live preferences to config/orca/<profile>.json (commit it)
-  check     list each preference that differs, with what to search for in Orca's Settings
+Orca keeps settings in its own SQLite database with no CLI to change them, so the repo holds a
+snapshot and a difference is settled by hand, like `just agents-review`:
+  review    Show the difference as a diff (- now in Orca, + repo version). For each preference,
+            import Orca's value into the snapshot, or keep the repo value and get told where to
+            set it in Orca's Settings.
+  check     Report whether Orca matches the snapshot. Exit 1 when it does not.
+  apply     Non-interactive, for Home Manager activation: only reports how many preferences
+            differ. Quiet when Orca is not installed.
+  snapshot  Replace the snapshot with all of Orca's current preferences.
 
 Accounts, cookies, environment variables, paths of this machine and Orca's own bookkeeping
 (migrations, defaults it filled in, dismissed prompts) are left out.
 """
 import argparse
+import difflib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 
@@ -35,6 +43,7 @@ EXCLUDED = {
 }
 # Orca's bookkeeping, recognised by name.
 BOOKKEEPING = re.compile(r"Defaulted|Migrat|Seed$|Prompted$|Shown$|Eligible$|Offer$|Dismissed$|EverEnabled$|UserSet$")
+MISSING = object()
 
 
 def preferences(settings):
@@ -48,19 +57,27 @@ def label(key):
 
 
 def show(value):
+    if value is MISSING:
+        return "(not set)"
     text = json.dumps(value, ensure_ascii=False)
     return text if len(text) <= 100 else text[:97] + "..."
 
 
+def dump(data):
+    return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
 def differences(live, saved):
-    """(key, live value, saved value) for every preference that differs, sorted by key."""
-    missing = object()
-    rows = []
-    for key in sorted(set(live) | set(saved)):
-        now, want = live.get(key, missing), saved.get(key, missing)
-        if now != want:
-            rows.append((key, None if now is missing else now, None if want is missing else want))
-    return rows
+    """(key, live value, saved value) for every preference that differs, sorted by key; MISSING when absent."""
+    return [(key, live.get(key, MISSING), saved.get(key, MISSING))
+            for key in sorted(set(live) | set(saved)) if live.get(key, MISSING) != saved.get(key, MISSING)]
+
+
+def imported(saved, live, keys):
+    """A copy of the snapshot with Orca's value for each key (removed where Orca has none)."""
+    result = {key: value for key, value in saved.items() if key not in keys}
+    result.update({key: live[key] for key in keys if key in live})
+    return result
 
 
 def read_live(orca=ORCA):
@@ -78,39 +95,88 @@ def read_live(orca=ORCA):
         finally:
             connection.close()
     if not row:
-        sys.exit("Orca's database has no settings document; its format may have changed.")
+        raise SystemExit("Orca's database has no settings document; its format may have changed.")
     return json.loads(row[0])
 
 
-def main():
+def show_diff(live, saved, name):
+    """- lines are Orca's current values, + lines the repo's, as in `just agents-review`."""
+    keys = {key for key, _, _ in differences(live, saved)}
+    text = "".join(difflib.unified_diff(
+        dump({k: v for k, v in live.items() if k in keys}).splitlines(keepends=True),
+        dump({k: v for k, v in saved.items() if k in keys}).splitlines(keepends=True),
+        f"{name} (now in Orca)", f"{name} (repo version)"))
+    if sys.stdout.isatty() and shutil.which("delta"):
+        sys.stdout.flush()
+        subprocess.run(["delta"], input=text.encode(), check=False)  # the owner's git diff viewer
+    else:
+        print(text)
+
+
+def ask(key, now, want):
+    print(f"\n{label(key)} ({key})\n  Orca: {show(now)}\n  repo: {show(want)}")
+    try:
+        return input("[i]mport Orca's value into the repo, [k]eep the repo value (set it in Orca), [s]kip? ").strip().lower()[:1]
+    except EOFError:
+        return "s"
+
+
+def review(live, saved, path):
+    rows = differences(live, saved)
+    if not rows:
+        print(f"in sync: {path.name} ({len(live)} preferences)")
+        return 0
+    show_diff(live, saved, path.name)
+    to_import, to_set = [], []
+    for key, now, want in rows:
+        answer = ask(key, now, want)
+        if answer == "i":
+            to_import.append(key)
+        elif answer == "k":
+            to_set.append((key, want))
+    if to_import:
+        path.write_text(dump(imported(saved, live, to_import)))
+        print(f"\nImported {len(to_import)} of Orca's values into {path}; review and commit it.")
+    if to_set:
+        print("\nSet these in Orca: open Settings (Cmd+,), search for the name, and choose the value.")
+        for key, want in to_set:
+            print(f"  - {label(key)}: {show(want)}")
+        print("Then run `just orca-review` again to confirm.")
+    return 0
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("snapshot", "check"))
+    parser.add_argument("command", choices=("review", "check", "apply", "snapshot"))
     parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"))
-    args = parser.parse_args()
+    parser.add_argument("--saved", type=Path, default=ROOT / "config/orca", help="folder of <profile>.json snapshots")
+    parser.add_argument("--orca", type=Path, default=ORCA, help="Orca's application support folder")
+    args = parser.parse_args(argv)
     if not args.profile:
         parser.error("name the profile (AGENTIC_ENVIRONMENT_PROFILE is not set)")
-    saved_path = ROOT / "config/orca" / f"{args.profile}.json"
-    live = preferences(read_live())
+    path = args.saved / f"{args.profile}.json"
+    if args.command == "apply" and not (args.orca / "orca-profile-index.json").is_file():
+        return 0  # Orca is not installed or never started
+    live = preferences(read_live(args.orca))
     if args.command == "snapshot":
-        saved_path.parent.mkdir(exist_ok=True)
-        saved_path.write_text(json.dumps(live, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
-        print(f"Saved {len(live)} Orca preferences to {saved_path.relative_to(ROOT)}; review and commit it.")
-        return
-    if not saved_path.is_file():
-        sys.exit(f"No {saved_path.relative_to(ROOT)}. Run: just orca-settings snapshot")
-    rows = differences(live, json.loads(saved_path.read_text()))
-    if not rows:
-        print(f"Orca matches {saved_path.relative_to(ROOT)} ({len(live)} preferences).")
-        return
-    print(f"{len(rows)} Orca preferences differ from {saved_path.relative_to(ROOT)}.")
-    print("Open Orca Settings (Cmd+,), search for each name, and set the repo value; or, if Orca's")
-    print("value is the one you want, run `just orca-settings snapshot` and commit.\n")
-    for key, now, want in rows:
-        print(f"- {label(key)}  ({key})")
-        print(f"    Orca: {'(not set)' if now is None else show(now)}")
-        print(f"    repo: {'(not saved)' if want is None else show(want)}")
-    sys.exit(1)
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(dump(live))
+        print(f"Saved {len(live)} Orca preferences to {path}; review and commit it.")
+        return 0
+    if not path.is_file():
+        print(f"No Orca snapshot {path.name}. Run `just orca-snapshot`.")
+        return 0 if args.command == "apply" else 1
+    saved = json.loads(path.read_text())
+    if args.command == "review":
+        return review(live, saved, path)
+    count = len(differences(live, saved))
+    if args.command == "apply":
+        if count:
+            print(f"Orca: {count} preferences differ from the repo. Run `just orca-review`.")
+        return 0
+    print(f"{'in sync' if not count else f'{count} differ'}: {path.name}")
+    return 1 if count else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

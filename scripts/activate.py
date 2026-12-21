@@ -26,6 +26,7 @@ PHASES = [
     ("Activating linkGeneration", "Home Manager: linking files"),
     ("Activating installPackages", "Home Manager: user packages"),
     ("Activating agentFiles", "Agent instructions, settings and hooks"),
+    ("Activating orcaSettings", "Orca preferences"),
     ("Activating localSettings", "Git identity and SSH settings"),
     ("Activating smbMount", "SMB shares"),
     ("Activating vscodeFormatters", "VS Code formatters"),
