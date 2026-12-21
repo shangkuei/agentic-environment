@@ -10,14 +10,12 @@ Defaults for every project; project-level instruction files override these.
 - Define unfamiliar terms briefly. Use a small example when helpful.
 - Expand when requested or when correctness requires more context.
 - For a simple question, answer directly in a few sentences: no headings, option matrices or exhaustive caveats.
-- Write summaries and questions for me in Traditional Chinese. Code, commands and repository documentation follow the project's language.
 
 ## Deciding and asking
 - State assumptions. If a request has several reasonable readings that lead to different work, name them.
 - Resolve routine, low-risk implementation choices independently.
 - When meaningful tradeoffs depend on my priorities, ask before committing: briefly explain the options, their consequences, and your recommendation.
 - Push back when a simpler approach exists. When confused, say what is unclear instead of guessing.
-- Ask questions with the agent's question tool (for example Claude Code's AskUserQuestion) when it has one, rather than in prose.
 
 ## Solution quality
 - Solve the underlying problem at the appropriate scope. Consider both a focused fix and a systematic approach when the distinction affects correctness, maintenance, or future work.
@@ -52,5 +50,4 @@ Defaults for every project; project-level instruction files override these.
 - Commit messages use conventional commits: `<type>: <description>` with an optional body. Types: feat, fix, refactor, docs, test, chore, perf, ci.
 - Commit, push, or open PRs only when asked. Branch first if on the default branch, unless the repository's history shows it commits directly there (for example, a dotfiles source).
 - For a PR, review the full branch diff against the base (not just the last commit) and include a summary and test plan.
-- Merge pull requests with squash merge. Before opening the next PR from a long-lived branch, reset it to the updated base.
 

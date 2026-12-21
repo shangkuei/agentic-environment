@@ -29,7 +29,8 @@ VAULT_ITEMS = {
     "ssh": {"agent_keys": "SSH_AGENT_KEYS", "github_identity": "SSH_GITHUB_IDENTITY"},
 }
 # SMB_MOUNTS is per machine and not secret, so it lives only in local.env (see smb-mount.py).
-KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS"}
+# AGENT_PREFERENCES selects optional agent instructions (see agents-sync.py); it writes nothing here.
+KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS", "AGENT_PREFERENCES"}
 DEFAULT_ALLOWED_SIGNERS = "~/.ssh/allowed_signers"
 # Prompts for --ask, in the order a new user fills them in.
 QUESTIONS = [
@@ -39,6 +40,7 @@ QUESTIONS = [
     ("SSH_GITHUB_IDENTITY", "SSH private key for github.com (empty: ssh defaults)"),
     ("SSH_AGENT_KEYS", "Keys to add to the ssh-agent, space-separated"),
     ("SMB_MOUNTS", "SMB shares to mount, space-separated //host/share=~/dir (password from Vaultwarden item smb)"),
+    ("AGENT_PREFERENCES", "Optional agent preferences, space-separated: traditional-chinese ask-tool squash-merge"),
 ]
 
 

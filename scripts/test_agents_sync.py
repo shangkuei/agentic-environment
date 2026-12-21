@@ -125,6 +125,33 @@ class AgentsSync(unittest.TestCase):
             sync.main(["apply", "--config", str(self.config), "--local", str(checkout)])
         self.assertEqual(self.settings.read_text(), '{"theme": "checkout"}\n')
 
+    def selected_sync(self, env_text):
+        (self.config / "targets.json").write_text(json.dumps([
+            {"target": "~/.claude/CLAUDE.md", "parts": ["preferences.md", sync.SELECTED_PART, "claude-tail.md"]}]))
+        (self.config / "preferences").mkdir()
+        (self.config / "preferences" / "zh.md").write_text("zh\n")
+        (self.config / "preferences" / "squash.md").write_text("squash\n")
+        env = self.config.parent / "local.env"
+        env.write_text(env_text)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            sync.main(["apply", "--config", str(self.config), "--env", str(env)])
+        return out.getvalue()
+
+    def test_selected_preferences_join_in_the_chosen_order(self):
+        # Optional preferences are chosen per machine in local.env, never in the shared file.
+        self.selected_sync("AGENT_PREFERENCES='squash zh'\n")
+        self.assertEqual(self.instructions.read_text(), "shared\nsquash\nzh\nclaude\n")
+
+    def test_unselected_preferences_are_left_out(self):
+        self.selected_sync("")
+        self.assertEqual(self.instructions.read_text(), "shared\nclaude\n")
+
+    def test_unknown_preference_warns_and_the_rest_still_apply(self):
+        # A typo must not leave the instructions unwritten.
+        out = self.selected_sync("AGENT_PREFERENCES='zh typo'\n")
+        self.assertEqual(self.instructions.read_text(), "shared\nzh\nclaude\n")
+        self.assertIn("unknown AGENT_PREFERENCES typo", out)
+
     def test_missing_local_folder_skips_only_its_targets(self):
         # A fresh host has no local files yet; the switch must still write the instructions.
         with contextlib.redirect_stdout(io.StringIO()) as out:

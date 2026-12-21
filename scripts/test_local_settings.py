@@ -70,7 +70,7 @@ class LocalSettingsTests(unittest.TestCase):
 
     def test_ask_keeps_current_values_on_empty_answers(self):
         # Rerunning the wizard must not wipe what the user typed last time.
-        answers = iter(["", "new@example.com", "", "", "", ""])
+        answers = iter(["", "new@example.com"] + [""] * (len(local.QUESTIONS) - 2))
         values = local.ask({"GIT_USER_NAME": "Ann", "GIT_USER_EMAIL": "old@example.com"},
                                     read=lambda _prompt: next(answers))
         self.assertEqual(values, {"GIT_USER_NAME": "Ann", "GIT_USER_EMAIL": "new@example.com"})
