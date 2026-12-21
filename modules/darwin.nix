@@ -20,11 +20,22 @@
   programs.zsh.promptInit = "";
   # Add only explicitly chosen values after recording current ownership.
   system.defaults = desktopDefaults;
-  # Agent CLIs and apps the owner selected through Homebrew. Orca has no cask (the `orca` cask is
-  # an unrelated Plotly tool), so its own installer keeps it. Preserve other Brew installations.
+  # Terraform's license is unfree; it is the only such package in modules/packages.nix.
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "terraform" ];
+  # Apps, fonts and the few formulas Nix does not provide (taken over from chezmoi's Brewfile).
+  # Orca has no cask (the `orca` cask is an unrelated Plotly tool), so its own installer keeps it.
+  # Preserve other Brew installations.
   homebrew = {
     enable = true;
-    casks = [ "antigravity-cli" "claude" "claude-code" "codex" ];
+    brews = [ "code-cli" "openssh" ];
+    casks = [
+      "antigravity-cli" "claude" "claude-code" "codex"
+      "hammerspoon" "visual-studio-code" "zed"
+      "bitwarden" "discord" "google-chrome" "notion"
+      "docker-desktop"
+      "font-fira-code-nerd-font" "font-jetbrains-mono-nerd-font" "font-meslo-lg-nerd-font"
+      "vlc" "yubico-authenticator"
+    ];
     onActivation = {
       autoUpdate = false;
       upgrade = false;

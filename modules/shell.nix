@@ -70,6 +70,10 @@ in
           eval "$(pyenv init - zsh)"
         fi
         [[ -r $HOME/.env.zsh ]] && source $HOME/.env.zsh
+        # Nix-provided tools win over Homebrew and system copies; drop later duplicates.
+        path=($HOME/.nix-profile/bin /etc/profiles/per-user/$USER/bin /run/current-system/sw/bin
+          /nix/var/nix/profiles/default/bin $path)
+        typeset -U path
         ${lib.optionalString isDarwin ''
           # Prefer this VS Code application's CLI over the separate Homebrew code-cli.
           [[ -x "${vscodeCli}/code" ]] && path=("${vscodeCli}" $path)

@@ -77,16 +77,22 @@ if active_link.is_symlink():
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
 # Review Brew effects separately from Home Manager. Activation may install a missing selected
-# cask but must not update, upgrade or clean packages.
-SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code", "codex"]
-SELECTED_BREWFILE = sorted(f'cask "{name}", trusted: true' for name in SELECTED_CASKS)
+# formula or cask but must not update, upgrade or clean packages. Keep in step with modules/darwin.nix.
+SELECTED_BREWS = ["code-cli", "openssh"]
+SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code", "codex",
+                  "hammerspoon", "visual-studio-code", "zed",
+                  "bitwarden", "discord", "google-chrome", "notion", "docker-desktop",
+                  "font-fira-code-nerd-font", "font-jetbrains-mono-nerd-font", "font-meslo-lg-nerd-font",
+                  "vlc", "yubico-authenticator"]
+SELECTED_BREWFILE = sorted([f'brew "{name}", trusted: true' for name in SELECTED_BREWS] +
+                           [f'cask "{name}", trusted: true' for name in SELECTED_CASKS])
 homebrew = evaluate(".config.homebrew", 'h: { inherit (h) enable brews casks taps masApps caskArgs onActivation; }')
 homebrew_effects = {"configuration": homebrew}
 if homebrew["enable"]:
     policy = homebrew["onActivation"]
     selected = homebrew["casks"]
-    if (homebrew["brews"] or homebrew["taps"] or homebrew["masApps"] or
-        sorted(cask["brewfileLine"] for cask in selected) != SELECTED_BREWFILE or
+    if (homebrew["taps"] or homebrew["masApps"] or
+        sorted(entry["brewfileLine"] for entry in homebrew["brews"] + selected) != SELECTED_BREWFILE or
         any(value is not None for value in homebrew["caskArgs"].values()) or
         policy["autoUpdate"] or policy["upgrade"] or policy["cleanup"] != "none" or
         policy["extraEnv"] or policy["extraFlags"]):
@@ -108,12 +114,17 @@ if homebrew["enable"]:
                                env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
                                text=True, capture_output=True, timeout=30)
     present = {line.split()[0] for line in installed.stdout.splitlines() if line.strip()}
+    formulas = subprocess.run([str(brew), "list", "--formula", "--versions", *SELECTED_BREWS],
+                              env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
+                              text=True, capture_output=True, timeout=30)
+    present_brews = {line.split()[0] for line in formulas.stdout.splitlines() if line.strip()}
     homebrew_effects.update({"activationText": brew_text,
                             "activationSha256": hashlib.sha256(brew_text.encode()).hexdigest(),
                             "brewfile": str(brewfile), "brewfileContents": contents,
                             "brewfileSha256": hashlib.sha256(brewfile.read_bytes()).hexdigest(),
                             "installedCasks": installed.stdout.strip(),
                             "casksToInstall": [name for name in SELECTED_CASKS if name not in present],
+                            "brewsToInstall": [name for name in SELECTED_BREWS if name not in present_brews],
                             "brewExecutable": metadata(brew),
                             "codexExecutable": metadata("/opt/homebrew/bin/codex")})
 # Verify plist payload types and exact keys, not just command text. The generated
