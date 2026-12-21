@@ -252,20 +252,12 @@ if [[ ! -d "$LOCAL_AGENTS" ]]; then
   pause "複製好或決定略過後按 Enter。"
 fi
 "$ENV_ROOT/scripts/nix-build.sh" "$PROFILE"
-(cd "$ENV_ROOT" && python3 -B scripts/review-nix-activation.py "$PROFILE")
-step "檢查上方審查結果：unrecognizedEtcCollisions 與 homeManagerUnknownCollisions 應為空。"
+(cd "$ENV_ROOT" && python3 -B scripts/review-nix-activation.py "$PROFILE") || {
+  warn "審查發現衝突（見上方 BLOCKED），處理後重跑本程式。"; exit 1; }
 confirm "審查結果沒問題，繼續啟用？" || { note "已停止。處理後重跑本程式即可。"; exit 1; }
 
 stage "啟用（sudo）"
-(cd "$ENV_ROOT" && python3 - "$(cat .runs/nix-activation-review-latest)" "$PROFILE" <<'PY_ACTIVATE'
-import json, pathlib, subprocess, sys
-receipt = pathlib.Path(sys.argv[1]).resolve(strict=True)
-review = json.loads(receipt.read_text())
-subprocess.run([sys.executable, "scripts/review-nix-activation.py", sys.argv[2], "--verify-receipt", str(receipt)], check=True)
-subprocess.run(["/usr/bin/sudo", review["nixEnvExecutable"], "-p", "/nix/var/nix/profiles/system", "--set", review["closure"]], check=True)
-subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
-PY_ACTIVATE
-)
+python3 -B "$ENV_ROOT/scripts/activate.py" "$PROFILE"
 
 stage "Git 身分"
 say "啟用時會從 Vaultwarden 的 git-identity 項目（rbw 已解鎖時）或 config/git/local.env 寫入 Git 身分。"

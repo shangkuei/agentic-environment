@@ -125,6 +125,7 @@ def main():
         if values:
             write_private(args.env, to_env(values))
             render(settings(values), args.target, args.git)
+            print(f"Git identity: wrote {args.target} from Vaultwarden item {args.vault_item!r}.")
             return
         print(f"Git identity: {reason}; using {args.env}.")
     if not args.env.is_file():
@@ -137,6 +138,7 @@ def main():
         print(f"Git identity: warning: {args.env}: {error}. Keeping the current identity.")
         return
     render(settings(values), args.target, args.git)
+    print(f"Git identity: wrote {args.target} from {args.env}.")
 
 
 if __name__ == "__main__":

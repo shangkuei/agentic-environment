@@ -11,7 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("profile", choices=["laptop", "mac-studio"], nargs="?", default="laptop")
 parser.add_argument("--verify-receipt", type=Path, help="Refuse source, closure or destination drift from a prior clean receipt")
+parser.add_argument("--json", action="store_true", help="print the summary as JSON instead of text")
 args = parser.parse_args()
+STAGES = 6
+def step(number, text):
+    """Progress goes to stderr so stdout stays the result."""
+    print(f"\033[1;36m==> [{number}/{STAGES}] {text}\033[0m", file=sys.stderr, flush=True)
+step(1, f"Evaluating the {args.profile} configuration")
 closure = (ROOT / f"result-{args.profile}").resolve(strict=True)
 if not str(closure).startswith("/nix/store/"):
     raise SystemExit("Expected a built Nix store closure")
@@ -48,6 +54,7 @@ config = evaluate(".config", 'config: { primaryUser = config.system.primaryUser;
 evaluated_closure = evaluate(".system.outPath")
 if evaluated_closure != str(closure):
     raise SystemExit("Built result differs from evaluated checkout; rebuild before reviewing")
+step(2, "Reading current desktop preferences")
 completed = subprocess.run([sys.executable, str(ROOT / "scripts/check-desktop.py"), "--profile", args.profile, "--observe"], cwd=ROOT, text=True, capture_output=True, timeout=60)
 if completed.returncode:
     try:
@@ -74,6 +81,7 @@ if active_link.is_symlink():
             active_files = (Path(generation.group(1)) / "home-files").resolve(strict=True)
             if str(active_files).startswith("/nix/store/") and active_files.name.endswith("-home-manager-files"):
                 active_context["homeFiles"] = str(active_files)
+step(3, "Comparing Home Manager files with the active generation")
 files = evaluate(".config.home-manager.users." + config["primaryUser"] + ".home.file", 'files: builtins.attrValues (builtins.mapAttrs (name: value: { inherit (value) target force; source = toString value.source; }) files)')
 activate = (closure / "activate").read_text()
 # Review Brew effects separately from Home Manager. Activation may install a missing selected
@@ -86,6 +94,7 @@ SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code", "codex",
                   "vlc", "yubico-authenticator"]
 SELECTED_BREWFILE = sorted([f'brew "{name}", trusted: true' for name in SELECTED_BREWS] +
                            [f'cask "{name}", trusted: true' for name in SELECTED_CASKS])
+step(4, "Checking Homebrew formulas and casks against the allowlist")
 homebrew = evaluate(".config.homebrew", 'h: { inherit (h) enable brews casks taps masApps caskArgs onActivation; }')
 homebrew_effects = {"configuration": homebrew}
 if homebrew["enable"]:
@@ -147,6 +156,7 @@ expected_commands = {(x["domain"], x["key"]): (x["expectedValue"], x["expectedTy
 if actual_commands != expected_commands or len(desktop_commands) != len(expected_commands):
     raise SystemExit("Generated defaults commands differ from approved keys/types")
 desktop_restarts = [line.strip() for line in user_defaults_text.splitlines() if "killall" in line]
+step(5, "Inventorying /etc, SSH host keys and protected paths")
 known = {}
 block = re.search(r"declare -A etcSha256Hashes=\(\n(.*?)\n\)", activate, re.S)
 if block:
@@ -200,6 +210,7 @@ report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable
           "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
           "safeActivationDryRun": False, "safeCheckEvidence": "../agentic-environment-context/.scratch/macos-environment-baseline/evidence/2026-11-19-nix-check-safety.json",
           "scope": "Read-only generated effects/destination inventory; reviewed target activation and full Mac acceptance remain pending"}
+step(6, "Verifying against the receipt" if args.verify_receipt else "Writing the review receipt")
 if args.verify_receipt:
     expected = json.loads(args.verify_receipt.read_text())
     if expected["gitDirty"] or report["gitDirty"]:
@@ -214,4 +225,26 @@ if args.verify_receipt:
 run.mkdir(parents=True)
 (run / "review.json").write_text(json.dumps(report, indent=2) + "\n")
 (ROOT / ".runs/nix-activation-review-latest").write_text(str(run / "review.json") + "\n")
-print(json.dumps({"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homebrewPolicy": homebrew_effects, "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}, indent=2))
+summary = {"receipt": str(run / "review.json"), "closure": str(closure), "derivation": report["derivation"], "nixManaged": config["nixManaged"], "desktopDefaults": report["configuration"]["desktopDefaults"], "homebrewPolicy": homebrew_effects, "homeManagerTargets": len(hm), "etcTargets": len(etc), "unrecognizedEtcCollisions": [item["current"]["path"] for item in etc if not item["recognizedByGeneratedGuard"]], "homeManagerExistingTargets": [item["destination"]["path"] for item in hm if item["destination"]["exists"]], "homeManagerUnknownCollisions": [item["destination"]["path"] for item in hm if item["destination"]["exists"] and not item["ownedByActiveGeneration"]], "activeSystemContext": active_context, "launchDaemons": launchd, "protectedPathTakeoverAbsent": protected_clear, "safeActivationDryRun": False}
+if args.json:
+    print(json.dumps(summary, indent=2))
+    raise SystemExit(0)
+blockers = summary["unrecognizedEtcCollisions"] + summary["homeManagerUnknownCollisions"]
+lines = [
+    f"Source        {report['gitRevision'][:12]}{' (dirty)' if report['gitDirty'] else ''}",
+    f"Active system {active_context['closure'] or 'none (first activation)'}",
+    f"New system    {closure}",
+    f"Home Manager  {len(hm)} files, {len(summary['homeManagerExistingTargets'])} already present",
+    f"/etc          {len(etc)} files",
+    f"Homebrew      install casks: {', '.join(homebrew_effects.get('casksToInstall') or []) or 'none'}; formulas: {', '.join(homebrew_effects.get('brewsToInstall') or []) or 'none'}",
+    f"Desktop       {len(desktop_commands)} preference writes",
+    f"Receipt       {run / 'review.json'}",
+]
+print("\n".join(lines))
+if blockers or not protected_clear or report["gitDirty"]:
+    print("\nBLOCKED: " + "; ".join(filter(None, [
+        "collisions: " + ", ".join(blockers) if blockers else "",
+        "a protected path would be taken over" if not protected_clear else "",
+        "commit the source first" if report["gitDirty"] else ""])))
+    raise SystemExit(1)
+print("\nReady. Activate with: just activate " + args.profile)

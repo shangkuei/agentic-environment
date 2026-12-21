@@ -6,7 +6,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 ## Everyday commands
 
-With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop` followed by `just review laptop` to prepare an activation review.
+With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop`, `just review laptop` and `just activate laptop` to build, review and switch; each prints its steps as it goes.
 
 Run `just update` to move nixpkgs, nix-darwin and Home Manager to their release branch heads, build, and list package changes; commit, then `just review`. Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change, and points to `just update` when a Nix input moved. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
 

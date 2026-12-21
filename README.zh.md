@@ -1,4 +1,4 @@
-<!-- source-sha256: e614bbeb607ded79744be75de9b075f0f2cafd05cc42a2b584b63b4a44b34b97 -->
+<!-- source-sha256: 25955da77f4ccac51031c55a5e5d1587a14d94381c70bf8c07765f10511fe6e1 -->
 
 # 個人 Agent 環境實作
 
@@ -8,7 +8,7 @@
 
 ## 日常指令
 
-確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置及 `just review laptop` 審閱啟用候選版本。
+確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置、`just review laptop` 審閱、`just activate laptop` 啟用，每個指令都會逐步顯示進度。
 
 用 `just update` 把 nixpkgs、nix-darwin 與 Home Manager 移到各自發布分支的最新 commit，建置並列出套件變更；commit 後再執行 `just review`。用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示；Nix 輸入有新版本時會提示執行 `just update`。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
 

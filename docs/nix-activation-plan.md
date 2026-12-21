@@ -37,6 +37,8 @@ subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
 PY
 ```
 
+`just activate laptop` runs these same three steps (verify, set the profile, activate) and prints each one.
+
 If activation fails after setting the generation, retain its output and inspect the specific failure before retrying. Do not substitute a rebuild from newer source or bypass an unknown-file guard. This procedure is deliberately bound to the reviewed destination and previous active-system state, so a successful activation invalidates that receipt for subsequent use.
 
 After success, run `python3 scripts/check-shell-path.py` once and `python3 scripts/check-mac.py`, verify the daemon still reports installer-owned Nix 2.35.4, inspect the managed package/config links and new shell path, then validate the separate Ghostty/Herdr GUI session and representative workflow. Mac Studio observation/reproduction and default-config cutover remain separate acceptance gates.

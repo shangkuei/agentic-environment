@@ -32,6 +32,10 @@ build profile="laptop":
 review profile="laptop" *args:
     python3 -B scripts/review-nix-activation.py "$@"
 
+# Activate the latest reviewed system with sudo, after re-verifying its receipt.
+activate profile="laptop":
+    python3 -B scripts/activate.py "$1"
+
 # Check the current Mac's tools and Nix daemon.
 check-mac *args:
     python3 -B scripts/check-mac.py "$@"
