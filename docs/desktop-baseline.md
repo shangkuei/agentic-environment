@@ -10,7 +10,6 @@ On 2026-11-23 the owner selected preservation of current laptop habits. Per-key 
 | Laptop trackpad overrides / nix-darwin | `hosts/shangkuei-air.nix` | Built-in domain: Clicking integer 0, Dragging integer 0, right click true, three-finger drag false, three-finger tap integer 0, first/second click thresholds integer 1 |
 | Laptop Bluetooth trackpad preferences / nix-darwin | `hosts/shangkuei-air.nix` | Same observed first five values; thresholds were unset and are excluded |
 | Inherited preferences / macOS | No new declaration | All six observed keyboard/global keys, other unset Dock/Finder keys and the two Bluetooth thresholds |
-| Existing shell, Hammerspoon, VS Code, default Ghostty | Existing chezmoi/user owners | No takeover in this change |
 
 Shared values are intended for the later reproduction profile; Mac Studio hardware/OS/access and actual deployment remain UNRUN. The laptop-only trackpad map does not flow into the Studio profile. `flake.nix` computes one recursive shared/host composition and exposes it as `desktopDefaults.<profile>`; the system module and executable check use the same result.
 
@@ -33,15 +32,6 @@ The reviewed desktop closure generated exactly 15 preference writes, with no key
 
 The owner activated the exact clean desktop revision `2bb7097d0c29ef83c715a178d67025f0838cedc2`, closure `/nix/store/lc0dngm77lm6rfm1ryym913p5l7gfdg0-darwin-system-26.05.d31953c`. The full post-activation receipt `.runs/20261123T055237Z-desktop-post-activation/receipt.json` passes all fifteen selected values/types and bounded system/config/installer checks. The owner confirmed normal Dock/Finder/trackpad operation that preserves existing habits. The old pre-activation receipt is now historical and must not be rerun.
 
-The current Codex configuration differs from the older task inventory; one fresh representative task after this activation passed in an already proven ordinary managed Herdr pane. Physical Studio reproduction and everyday default Ghostty cutover remain later full-phase gates.
+## Commit signing
 
-
-## Local source policy and lifecycle follow-up
-
-On 2026-11-23 the owner explicitly chose unsigned local commits for this setup. Use per-commit `--no-gpg-sign`; global Git configuration remains unchanged and no signing key is created. The earlier missing hardware key is no longer a prerequisite. The reviewed existing-shell PATH/Docker reconciliation and explicit automatic-tmux disable were saved in chezmoi commit `a434ab6080b2ff2ab0244b508ac16f37b2374084`, preserving the unrelated `darwin.toml` change.
-
-The actual TTY lifecycle check now passes in Ghostty and ordinary-terminal identifiers, and an ordinary Nix-managed Herdr non-login zsh pane reported real TTYs, `HERDR_ENV=1` and no TMUX. This precedes any representative task. Earlier five-test runs under the acceptance-shell override did not establish the normal-shell startup boundary. The final task did run in a proven ordinary Herdr pane after desktop activation, as recorded below.
-
-A bounded same-payload pair observed no entry for background `open -g`, followed by a fresh marker for ordinary foreground launch. This supports a local activation-boundary diagnosis; it does not attribute the failure to `--env`. The foreground chain then reached managed Herdr and ordinary zsh with real TTYs and no TMUX. In `.runs/20261123T060343Z-foreground-herdr-chain/`, `pane-ready.json`, `task-result.json` and `workflow-result.json` establish readiness before the single task, five-test success with unchanged protected tests, and return to the same ordinary shell. The owner visually confirmed Herdr without tmux in the matching uniquely titled window. Native UI automation was not used; its earlier denial remains historical.
-
-The canonical launcher now uses foreground startup, unique runtime titles and bounded entry/session/ordinary-pane proof. `.runs/20261123T061431Z-ce00/launch.json` is its successful normal-workbench regression; no second Codex task was run for option wiring. These helper/doc changes do not rebuild or reactivate the desktop system.
+On 2026-11-23 the owner chose unsigned local commits for this setup. Use per-commit `--no-gpg-sign`; global Git configuration remains unchanged.

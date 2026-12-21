@@ -7,7 +7,6 @@ default:
 # Run the repository's offline regression tests.
 test:
     python3 -B -m unittest discover -s scripts -p 'test_*.py'
-    python3 -B scripts/planning-service-render.test.py
 
 # Read installed versions and compare them with the declared baseline.
 versions:
@@ -47,10 +46,6 @@ check-desktop *args:
 # Check login shell command resolution.
 check-shell *args:
     python3 -B scripts/check-shell-path.py "$@"
-
-# Render headless planning service definitions for review.
-render-planning-service *args:
-    python3 -B scripts/planning-service-render.py "$@"
 
 # Install the planning CLI from its source checkout.
 install-planning-cli checkout:

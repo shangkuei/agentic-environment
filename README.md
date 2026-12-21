@@ -12,13 +12,9 @@ On pull request activity, GitHub Actions runs **PR tests / Offline tests** again
 
 Run `just update` to move nixpkgs, nix-darwin and Home Manager to their release branch heads, build, and list package changes; commit, then `just review`. Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change, and points to `just update` when a Nix input moved. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
 
-## Offline release preview
-
-The [v1 release contract](docs/release-contract.md) previews candidate profiles and compares explicitly supplied versions without reading a machine or changing its configuration. It does not authorize activation or migrate daily files.
-
 ## Current tool direction
 
-Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`) as the agents, Neovim as the terminal IDE and VS Code as the desktop IDE. Herdr App/Core, its TUI workbench, Ghostty, Rex and Infinitary were retired on 2026-12-21; their earlier evidence stays in Git history and the context repository.
+Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`) as the agents, Neovim as the terminal IDE and VS Code as the desktop IDE. Herdr App/Core, its TUI workbench, Ghostty, Rex and Infinitary were retired on 2026-12-21; their earlier records stay in Git history and the context repository.
 
 ## Agent configuration
 
@@ -28,7 +24,7 @@ Personal settings stay out of this public repository. Activation writes the Git 
 
 ## Nix bootstrap and activation
 
-Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
+On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
 
 ```sh
 scripts/bootstrap-macos.sh shangkuei-air   # this MacBook Air; or mac-studio, or a new host name
@@ -40,7 +36,7 @@ Each `hosts/<name>.nix` is a profile: the flake builds every file there, so addi
 
 On non-NixOS Linux, `scripts/bootstrap-linux.sh [host]` (default `linux`, built as `<host>-<arch>`) installs the same pinned Nix if missing and switches the standalone Home Manager configuration, keeping replaced files as `*.before-home-manager`.
 
-The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review shangkuei-air` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
+The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review shangkuei-air` for a read-only inventory, then `just activate shangkuei-air`, which re-verifies the review receipt before it switches with `sudo`. The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
 
 ## Configuration ownership
 
@@ -50,7 +46,7 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - Homebrew: apps, fonts, `openssh` and `code-cli`; nix-darwin declares them without activation upgrades or cleanup. Orca keeps its own installer because it has no cask.
 - chezmoi: nothing on macOS since 2026-12-21; it still serves Linux and Windows. Agent credentials stay with each app.
 
-See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
+See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), and [verified bootstrap sources](docs/bootstrap-sources.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 
 ```sh
 just install-planning-cli "/Users/shangkuei/Documents/ChatGPT/AI Agent Workflow Setup/sites/agentic-environment-atlas"
