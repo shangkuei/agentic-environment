@@ -17,6 +17,8 @@ let
 in
 {
   home.sessionVariables = {
+    # Ignored files (config/local.env, config/agents/local) live only in this checkout, not in worktrees.
+    AGENTIC_ENVIRONMENT_CHECKOUT = host.checkout;
     EDITOR = "nvim";
     VISUAL = "nvim";
     PAGER = "less";

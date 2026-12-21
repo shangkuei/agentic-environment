@@ -2,7 +2,8 @@
 """Mount the SMB shares listed in config/local.env (SMB_MOUNTS) with the Vaultwarden login `smb`.
 
 SMB_MOUNTS holds `//host/share=~/dir` entries separated by spaces. Already mounted directories
-are skipped. macOS only; activation never runs this, so an offline NAS cannot block a switch.
+and unreachable servers are skipped. macOS only. Activation runs it with --activation, where
+every problem is a warning, so a locked vault or an offline NAS never stops a switch.
 """
 import argparse
 import importlib.util
@@ -10,12 +11,15 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("local_settings", ROOT / "scripts/local-settings.py")
+# Ignored files live in the host's main checkout, also when this runs from a worktree.
+CHECKOUT = Path(os.environ.get("AGENTIC_ENVIRONMENT_CHECKOUT") or ROOT)
+_spec = importlib.util.spec_from_file_location("local_settings", Path(__file__).with_name("local-settings.py"))
 local_settings = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(local_settings)
 
@@ -38,6 +42,15 @@ def url(share, username, password):
     return f"//{quote(username, safe='')}:{quote(password, safe='')}@{share[2:]}"
 
 
+def reachable(share, timeout=3):
+    """Whether the SMB port answers, so an offline NAS costs seconds, not mount_smbfs's long timeout."""
+    try:
+        socket.create_connection((share[2:].split("/", 1)[0], 445), timeout=timeout).close()
+        return True
+    except OSError:
+        return False
+
+
 def credentials(rbw):
     result = subprocess.run([rbw, "get", "--raw", "smb"], capture_output=True, text=True)
     if result.returncode != 0:
@@ -50,21 +63,38 @@ def credentials(rbw):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--env", type=Path, default=ROOT / "config/local.env")
+    parser.add_argument("--env", type=Path, default=CHECKOUT / "config/local.env")
     parser.add_argument("--rbw", default=shutil.which("rbw") or "rbw")
+    parser.add_argument("--activation", action="store_true", help="warn instead of failing; stay quiet without SMB_MOUNTS")
     args = parser.parse_args()
-    values = local_settings.parse_env(args.env.read_text()) if args.env.is_file() else {}
     try:
+        mount_all(args)
+    except SystemExit as error:
+        if not args.activation or error.code in (None, 0):
+            raise
+        if isinstance(error.code, str):
+            print(f"SMB: warning: {error.code}")
+
+
+def mount_all(args):
+    try:
+        values = local_settings.parse_env(args.env.read_text()) if args.env.is_file() else {}
         mounts = parse_mounts(values.get("SMB_MOUNTS", ""), Path.home())
     except ValueError as error:
-        sys.exit(f"{args.env}: SMB_MOUNTS: {error}")
+        sys.exit(f"{args.env}: {error}")
     if not mounts:
+        if args.activation:
+            return
         sys.exit(f"No SMB_MOUNTS in {args.env}.")
     mounted = subprocess.run(["/sbin/mount"], capture_output=True, text=True, check=True).stdout
-    pending = [(share, directory) for share, directory in mounts if f" on {directory} (" not in mounted]
+    pending = []
     for share, directory in mounts:
-        if (share, directory) not in pending:
-            print(f"Already mounted: {directory}")
+        if f" on {directory} (" in mounted:
+            print(f"SMB: already mounted: {directory}")
+        elif not reachable(share):
+            print(f"SMB: skipped {share}: server unreachable")
+        else:
+            pending.append((share, directory))
     if not pending:
         return
     username, password = credentials(args.rbw)
@@ -74,12 +104,13 @@ def main():
         result = subprocess.run(["/sbin/mount_smbfs", url(share, username, password), str(directory)],
                                 capture_output=True, text=True)
         if result.returncode == 0:
-            print(f"Mounted {share} at {directory}")
+            print(f"SMB: mounted {share} at {directory}")
         else:
             failed = True
             # mount_smbfs errors do not repeat the URL, so the password is not printed.
-            print(f"Failed {share}: {result.stderr.strip()}", file=sys.stderr)
-    sys.exit(1 if failed else 0)
+            print(f"SMB: failed {share}: {result.stderr.strip()}", file=sys.stderr)
+    if failed:
+        sys.exit("some shares did not mount")
 
 
 if __name__ == "__main__":

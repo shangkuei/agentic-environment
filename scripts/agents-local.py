@@ -9,6 +9,7 @@ restore never replaces a differing local file unless --force, which keeps it as 
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,6 +17,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+# Ignored files live in the host's main checkout, also when this runs from a worktree.
+CHECKOUT = Path(os.environ.get("AGENTIC_ENVIRONMENT_CHECKOUT") or ROOT)
 PREFIX = "agentic-environment/agents-local/"
 
 
@@ -98,7 +101,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("backup", "restore"))
     parser.add_argument("host", choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")))
-    parser.add_argument("--local", type=Path, default=ROOT / "config/agents/local")
+    parser.add_argument("--local", type=Path, default=CHECKOUT / "config/agents/local")
     parser.add_argument("--bw", default=shutil.which("bw") or "bw")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()

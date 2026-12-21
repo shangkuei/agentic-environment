@@ -58,7 +58,7 @@ install-planning-cli checkout:
 
 # Write Git identity and SSH settings now from Vaultwarden (rbw unlocked) or config/local.env.
 local-settings:
-    python3 -B scripts/local-settings.py --env config/local.env --rbw "$(command -v rbw)"
+    python3 -B scripts/local-settings.py --env "${AGENTIC_ENVIRONMENT_CHECKOUT:-.}/config/local.env" --rbw "$(command -v rbw)"
 
 # Back up config/agents/local/ to this host's Vaultwarden item (needs BW_SESSION from bw unlock).
 agents-backup host:

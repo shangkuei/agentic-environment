@@ -1,5 +1,8 @@
 import importlib.util
 from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 SCRIPT = Path(__file__).with_name("smb-mount.py")
@@ -25,6 +28,30 @@ class SmbMountTests(unittest.TestCase):
     def test_password_characters_are_encoded(self):
         # An unencoded @ or / in the password would change the host or share mount_smbfs uses.
         self.assertEqual(smb_mount.url("//nas/video", "ann", "p@ss/w:rd"), "//ann:p%40ss%2Fw%3Ard@nas/video")
+
+
+class ActivationTests(unittest.TestCase):
+    def run_script(self, env_text, rbw="/usr/bin/false"):
+        with TemporaryDirectory() as folder:
+            env = Path(folder) / "local.env"
+            env.write_text(env_text)
+            return subprocess.run([sys.executable, "-B", str(SCRIPT), "--activation", "--env", str(env), "--rbw", rbw],
+                                  capture_output=True, text=True)
+
+    def test_without_shares_activation_stays_quiet(self):
+        result = self.run_script("GIT_USER_NAME=Ann\n")
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+    def test_problems_only_warn_during_activation(self):
+        # A locked vault or a typo must not stop a switch.
+        result = self.run_script("SMB_MOUNTS='//nas/video'\n")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("SMB: warning:", result.stdout)
+
+    def test_unreachable_server_is_skipped_before_asking_the_vault(self):
+        result = self.run_script("SMB_MOUNTS='//unreachable.invalid/video=/tmp/smb-test-never'\n")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("server unreachable", result.stdout)
 
 
 if __name__ == "__main__":
