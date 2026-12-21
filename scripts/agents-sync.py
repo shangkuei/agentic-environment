@@ -17,6 +17,7 @@ is left alone. Diffs and imports turn the secret values back into placeholders.
 import argparse
 import difflib
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -24,13 +25,20 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vault_items  # noqa: E402  (one <item>/<profile> per profile)
-import tempfile
+
+# local-settings.py owns config/local.env parsing; its name has a hyphen, so load it by path.
+_spec = importlib.util.spec_from_file_location("local_settings", Path(__file__).with_name("local-settings.py"))
+local_settings = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(local_settings)
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config" / "agents"
 LOCAL_PREFIX = "local/"  # parts kept out of Git; activation reads them from the checkout
+# Expands to preferences/<name>.md for each name in AGENT_PREFERENCES of config/local.env.
+SELECTED_PART = "preferences/selected"
 NEW_FILE_MODE = 0o600
 
 IN_SYNC = "in sync"
@@ -92,6 +100,8 @@ def digest(data):
 
 
 def read(path):
+    if path is None:  # a part that can't be resolved now
+        return None
     try:
         return path.read_bytes()
     except FileNotFoundError:
@@ -107,18 +117,42 @@ def state_path():
     return Path(base) / "agentic-environment" / "agents.json"
 
 
-def load_targets(config, local, vault=None):
-    """Read targets.json; parts under local/ come from the local folder, the rest from config."""
-    def part_path(part):
-        return local / part[len(LOCAL_PREFIX):] if part.startswith(LOCAL_PREFIX) else config / part
+def load_targets(config, local, vault=None, selected=()):
+    """Read targets.json; parts under local/ come from the local folder, the rest from config,
+    and the selected-preferences part becomes one file per selected preference. With selected
+    None (local.env unreadable), targets using that part have no source and are left alone."""
+    def part_paths(part):
+        if part == SELECTED_PART:
+            if selected is None:
+                return [None]
+            return [config / "preferences" / f"{name}.md" for name in selected]
+        return [local / part[len(LOCAL_PREFIX):] if part.startswith(LOCAL_PREFIX) else config / part]
 
     targets = []
     for entry in json.loads((config / "targets.json").read_text()):
         name = entry["target"]
         if not name.startswith("~/"):
             raise SystemExit(f"targets.json: target must start with ~/: {name}")
-        targets.append(Target(name, home() / name[2:], [part_path(part) for part in entry["parts"]], vault))
+        parts = [path for part in entry["parts"] for path in part_paths(part)]
+        targets.append(Target(name, home() / name[2:], parts, vault))
     return targets
+
+
+def selected_preferences(env, config):
+    """Names in AGENT_PREFERENCES that have a preferences/<name>.md, in order and once each.
+    None when local.env can't be parsed, so the files built from it keep their current content."""
+    if env is None or not env.is_file():
+        return []
+    try:
+        names = list(dict.fromkeys(local_settings.parse_env(env.read_text()).get("AGENT_PREFERENCES", "").split()))
+    except ValueError as error:
+        print(f"warning: {env}: {error}; files with optional preferences are left as they are.")
+        return None
+    available = sorted(path.stem for path in (config / "preferences").glob("*.md"))
+    unknown = [name for name in names if name not in available]
+    if unknown:
+        print(f"warning: unknown AGENT_PREFERENCES {', '.join(unknown)}; choose from {', '.join(available)}.")
+    return [name for name in names if name in available]
 
 
 def load_state():
@@ -284,9 +318,12 @@ def main(argv=None):
     parser.add_argument("--rbw", default=shutil.which("rbw"), help="rbw executable for {{vault:...}} parts")
     parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"),
                         help="hosts/<profile>.nix; vault items are read as <item>/<profile>")
+    parser.add_argument("--env", type=Path, help="config/local.env with AGENT_PREFERENCES (default: none selected)")
     args = parser.parse_args(argv)
     vault = Vault(args.rbw, args.profile)
-    targets, state = load_targets(args.config, args.local or args.config / "local", vault), load_state()
+    selected = selected_preferences(args.env, args.config)
+    targets = load_targets(args.config, args.local or args.config / "local", vault, selected)
+    state = load_state()
     return {"review": review, "apply": apply, "check": check}[args.command](targets, state)
 
 

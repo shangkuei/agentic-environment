@@ -32,7 +32,7 @@ Defaults for every project; project-level instruction files override these.
 - Match the codebase's conventions even when you'd choose differently; if one seems harmful, say so rather than silently diverging.
 - Code style: prefer immutable data (return updated copies) where idiomatic; small cohesive files and functions; shallow nesting; named constants instead of magic values.
 - Handle errors explicitly; never swallow them. Validate untrusted input (user input, API responses, file content) at system boundaries.
-- Global agent instructions, settings and hooks under `~/.claude`, `~/.codex` and `~/.gemini` come from the agentic-environment repo. Change them there, not in place.
+- Global agent instructions, settings and hooks under `~/.claude`, `~/.codex` and `~/.gemini` come from the agentic-environment repo. Change them there, not in place. The same repo (Nix) owns this machine's configuration; chezmoi no longer manages macOS.
 
 ## Testing and verification
 - Match planning, tools, delegation, and verification to the task's complexity and risk. Follow required project checks.

@@ -90,11 +90,11 @@ orca-snapshot:
 
 # Review agent instruction, settings and hook file differences before a switch.
 agents-review:
-    python3 -B scripts/agents-sync.py review
+    python3 -B scripts/agents-sync.py review --env "${AGENTIC_ENVIRONMENT_CHECKOUT:-.}/config/local.env"
 
 # Check that agent files match their sources and count hooks by installer.
 check-agents:
-    python3 -B scripts/agents-sync.py check
+    python3 -B scripts/agents-sync.py check --env "${AGENTIC_ENVIRONMENT_CHECKOUT:-.}/config/local.env"
 
 # Write hosts/<name>.nix for this machine's user, home and architecture.
 new-host name:

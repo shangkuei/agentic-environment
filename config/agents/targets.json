@@ -3,19 +3,22 @@
     "target": "~/.claude/CLAUDE.md",
     "parts": [
       "preferences.md",
+      "preferences/selected",
       "claude-tail.md"
     ]
   },
   {
     "target": "~/.codex/AGENTS.md",
     "parts": [
-      "preferences.md"
+      "preferences.md",
+      "preferences/selected"
     ]
   },
   {
     "target": "~/.gemini/GEMINI.md",
     "parts": [
-      "preferences.md"
+      "preferences.md",
+      "preferences/selected"
     ]
   },
   {
