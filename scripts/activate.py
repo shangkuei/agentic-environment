@@ -59,6 +59,20 @@ def run_activation(closure):
         raise SystemExit(f"Activation failed (exit {process.returncode}); see the output above.")
 
 
+def verify(profile, receipt, run=subprocess.run):
+    """Re-check the receipt; a drift is reported in one line, not as a traceback.
+
+    The review script prints what drifted on stderr before this message."""
+    try:
+        run([sys.executable, "-B", str(ROOT / "scripts/review-nix-activation.py"), profile,
+             "--verify-receipt", str(receipt)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
+            env={**os.environ, "AGENTIC_SUBSTEPS": "1"})
+    except subprocess.CalledProcessError:
+        raise SystemExit(f"The review is out of date: the system or the files changed since it ran. "
+                         f"Nothing was activated. Run: just build {profile} && just review {profile} "
+                         f"&& just activate {profile}") from None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", nargs="?", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"))
@@ -74,14 +88,14 @@ def main():
     print(f"Receipt {receipt}\nSystem  {review['closure']}\nSource  {review['gitRevision'][:12]}")
 
     step(1, "Verifying the receipt against the current checkout and destinations")
-    subprocess.run([sys.executable, "-B", str(ROOT / "scripts/review-nix-activation.py"), args.profile,
-                    "--verify-receipt", str(receipt)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
-                   env={**os.environ, "AGENTIC_SUBSTEPS": "1"})
+    verify(args.profile, receipt)
     print("No drift since the review.")
 
     step(2, "Setting the system profile (sudo)")
-    subprocess.run(["/usr/bin/sudo", review["nixEnvExecutable"], "-p", "/nix/var/nix/profiles/system",
-                    "--set", review["closure"]], check=True)
+    result = subprocess.run(["/usr/bin/sudo", review["nixEnvExecutable"], "-p", "/nix/var/nix/profiles/system",
+                             "--set", review["closure"]])
+    if result.returncode != 0:
+        raise SystemExit(f"Setting the system profile failed (exit {result.returncode}); nothing was activated.")
 
     step(3, "Running activation (sudo)")
     run_activation(review["closure"])
