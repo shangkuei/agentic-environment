@@ -36,7 +36,7 @@
   "nix-inputs": {
     "nixpkgs": {
       "release": "nixpkgs-26.05-darwin",
-      "rev": "f4244ef33645badc8157562b5e80748929b396c2"
+      "rev": "b0d2254668e0c2a844b4fdfbcc1706d2f204f75f"
     },
     "nix-darwin": {
       "release": "nix-darwin-26.05",
@@ -44,7 +44,7 @@
     },
     "home-manager": {
       "release": "release-26.05",
-      "rev": "5643e73425b85ac359ba2aaf83deae8ce1cd7968"
+      "rev": "8427ce843886296bcba163ed3c6ed4368a676362"
     }
   }
 }

@@ -2,10 +2,10 @@
   description = "Personal macOS environment: laptop first, Mac Studio reproduction";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/f4244ef33645badc8157562b5e80748929b396c2";
+    nixpkgs.url = "github:NixOS/nixpkgs/b0d2254668e0c2a844b4fdfbcc1706d2f204f75f";
     nix-darwin.url = "github:nix-darwin/nix-darwin/d31953cf55f9027a56e9be938daf5db8c5655663";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
-    home-manager.url = "github:nix-community/home-manager/5643e73425b85ac359ba2aaf83deae8ce1cd7968";
+    home-manager.url = "github:nix-community/home-manager/8427ce843886296bcba163ed3c6ed4368a676362";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
   };
 

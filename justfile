@@ -21,7 +21,7 @@ check-updates *args:
 update profile="laptop":
     python3 -B scripts/update-inputs.py
     scripts/nix-build.sh "$1"
-    nix store diff-closures /run/current-system "result-$1"
+    nix store diff-closures /run/current-system "./result-$1"
     @echo "Commit flake.nix, flake.lock and tools/versions.json, then run just review $1."
 
 # Build a Nix system for laptop or mac-studio without activating it.
