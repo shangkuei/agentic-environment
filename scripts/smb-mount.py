@@ -24,6 +24,8 @@ local_settings = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(local_settings)
 
 
+MOUNT = "/sbin/mount"  # macOS; lists what is mounted
+
 def parse_mounts(text, home):
     """[(share, directory)] from `//host/share=~/dir` entries."""
     mounts = []
@@ -86,7 +88,10 @@ def mount_all(args):
         if args.activation:
             return
         sys.exit(f"No SMB_MOUNTS in {args.env}.")
-    mounted = subprocess.run(["/sbin/mount"], capture_output=True, text=True, check=True).stdout
+    try:
+        mounted = subprocess.run([MOUNT], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f"cannot list mounts with {MOUNT}: {error}")
     pending = []
     for share, directory in mounts:
         if f" on {directory} (" in mounted:

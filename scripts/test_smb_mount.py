@@ -1,7 +1,9 @@
 import importlib.util
 from pathlib import Path
+import io
 import subprocess
 import sys
+from unittest import mock
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -49,9 +51,29 @@ class ActivationTests(unittest.TestCase):
         self.assertIn("SMB: warning:", result.stdout)
 
     def test_unreachable_server_is_skipped_before_asking_the_vault(self):
-        result = self.run_script("SMB_MOUNTS='//unreachable.invalid/video=/tmp/smb-test-never'\n")
-        self.assertEqual(result.returncode, 0)
-        self.assertIn("server unreachable", result.stdout)
+        with TemporaryDirectory() as folder:
+            env = Path(folder) / "local.env"
+            env.write_text("SMB_MOUNTS='//unreachable.invalid/video=/tmp/smb-test-never'\n")
+            out = io.StringIO()
+            argv = ["smb-mount.py", "--activation", "--env", str(env), "--rbw", "/usr/bin/false"]
+            # `true` stands in for /sbin/mount: nothing mounted, on any OS.
+            with mock.patch.object(smb_mount, "MOUNT", "true"), mock.patch.object(sys, "argv", argv), \
+                    mock.patch("sys.stdout", out):
+                smb_mount.main()
+        self.assertIn("server unreachable", out.getvalue())
+        self.assertNotIn("warning", out.getvalue())  # the vault was never asked
+
+    def test_missing_mount_command_only_warns_during_activation(self):
+        # Without /sbin/mount (not macOS, or a broken system) a switch must still finish.
+        with TemporaryDirectory() as folder:
+            env = Path(folder) / "local.env"
+            env.write_text("SMB_MOUNTS='//nas/video=~/v'\n")
+            out = io.StringIO()
+            argv = ["smb-mount.py", "--activation", "--env", str(env)]
+            with mock.patch.object(smb_mount, "MOUNT", str(Path(folder) / "no-mount")), \
+                    mock.patch.object(sys, "argv", argv), mock.patch("sys.stdout", out):
+                smb_mount.main()
+        self.assertIn("SMB: warning: cannot list mounts", out.getvalue())
 
 
 if __name__ == "__main__":
