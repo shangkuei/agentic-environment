@@ -12,15 +12,24 @@ Run it as the Orca setup script, or by hand:
 
     orca-workspace-setup.py [WORKSPACE]   # default: current directory
 
-Files are written all or nothing. An existing file with different content is never replaced.
+Rerun it to refresh the files after a member's instructions change. It records the hash of each
+file it writes in .orca-workspace-setup.json and replaces only files still matching that record:
+a file someone edited, or one written before the record existed, is never replaced, and then
+nothing is written.
 """
 import argparse
+import hashlib
 import json
-import shutil
+import os
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 MANIFEST = ".orca-task-folder.json"
+RECORD = ".orca-workspace-setup.json"   # sha256 of each file as this script last wrote it
+# Member paths end up inside shell hook commands and @ imports, so only plain path characters.
+SAFE_PATH = re.compile(r"^[A-Za-z0-9._/-]+$")
 INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")   # first one present wins, for CLAUDE.md
 AGENTS_FILES = ("AGENTS.md", "CLAUDE.md")         # first one present wins, for AGENTS.md
 # Claude Code auto memory shared by all task workspaces; it is otherwise keyed by folder.
@@ -62,6 +71,8 @@ def members(root):
         rel = entry.get("relativePath") if isinstance(entry, dict) else None
         if not isinstance(rel, str) or not rel or Path(rel).is_absolute():
             raise SetupError(f"member path {rel!r} must be a non-empty relative path")
+        if not SAFE_PATH.match(rel):
+            raise SetupError(f"member path {rel!r} may only use letters, digits, '.', '_', '-' and '/'")
         path = (root / rel).resolve()
         if not path.is_relative_to(root) or path == root:
             raise SetupError(f"member path {rel!r} points outside the workspace")
@@ -88,7 +99,14 @@ def agents_md(root, rels):
         if found:
             text = (root / rel / found).read_text(encoding="utf-8").strip()
             sections.append(f"## `{rel}/{found}`\n\nPaths and links in this section are relative to `{rel}/`.\n\n{text}\n")
-    return HEADER + "\n" + "\n".join(sections)
+    text = HEADER + "\n" + "\n".join(sections)
+    size = len(text.encode())
+    if size > AGENTS_MD_LIMIT:
+        # Put the warning where an agent reading the file sees it, not only on the setup log.
+        note = (f"> Warning: this file is {size} bytes. agy reads {AGENTS_MD_LIMIT} and Codex 32 KiB, so the "
+                f"end may be cut; read each member's own instruction file before working in it.\n\n")
+        text = HEADER + "\n" + note + "\n".join(sections)
+    return text
 
 
 def hook(command, timeout):
@@ -120,23 +138,53 @@ def planned_files(root):
     return files
 
 
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def write_all(root, files):
-    """Write every file, or none if any existing file differs. Returns {path: 'written'|'unchanged'}."""
-    conflicts = [rel for rel, text in files.items()
-                 if (root / rel).exists() and (root / rel).read_text(encoding="utf-8") != text]
-    if conflicts:
-        raise SetupError("refusing to replace existing files with different content: " + ", ".join(conflicts)
-                         + ". Review and remove them, then rerun.")
-    status = {}
+    """Write every file, or none if any existing one was not written by this script as it is now.
+
+    Returns {path: 'written'|'refreshed'|'unchanged'}."""
+    try:
+        record = json.loads((root / RECORD).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        record = {}
+    except json.JSONDecodeError as e:
+        raise SetupError(f"{RECORD} is not valid JSON ({e}); remove it and the generated files, then rerun") from None
+    status, conflicts = {}, []
     for rel, text in files.items():
         target = root / rel
-        if target.exists():
-            status[rel] = "unchanged"
+        if not target.exists():
+            status[rel] = "written"
             continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-        status[rel] = "written"
+        current = target.read_text(encoding="utf-8")
+        if current == text:
+            status[rel] = "unchanged"
+        elif record.get(rel) == digest(current):
+            status[rel] = "refreshed"
+        else:
+            conflicts.append(rel)
+    if conflicts:
+        raise SetupError("refusing to replace files not written by this script, or edited since: "
+                         + ", ".join(conflicts) + ". Review and remove them, then rerun.")
+    for rel, text in files.items():
+        if status[rel] != "unchanged":
+            write_atomic(root / rel, text)
+    write_atomic(root / RECORD, json.dumps({rel: digest(text) for rel, text in files.items()}, indent=2) + "\n")
     return status
+
+
+def write_atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def main(argv):

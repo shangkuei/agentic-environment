@@ -93,6 +93,35 @@ class SetupScript(Workspace):
         self.assertEqual("owner notes", (self.root / "CLAUDE.md").read_text())
         self.assertFalse((self.root / ".claude").exists())
 
+    def test_rerun_refreshes_files_after_a_member_changes(self):
+        # The inlined AGENTS.md must follow member edits, or Codex and agy act on stale rules.
+        self.run_setup()
+        (self.root / "env/AGENTS.md").write_text("new env rules")
+        self.assertEqual("refreshed", self.run_setup()["AGENTS.md"])
+        self.assertIn("new env rules", (self.root / "AGENTS.md").read_text())
+
+    def test_hand_edited_generated_file_is_kept(self):
+        self.run_setup()
+        (self.root / "AGENTS.md").write_text("owner notes")
+        (self.root / "env/AGENTS.md").write_text("new env rules")
+        with self.assertRaisesRegex(setup.SetupError, "AGENTS.md"):
+            self.run_setup()
+        self.assertEqual("owner notes", (self.root / "AGENTS.md").read_text())
+
+    def test_oversized_agents_md_says_so_at_the_top(self):
+        # agy cuts the end silently; the warning must be where the agent reads.
+        self.member("env", {"AGENTS.md": "x" * (setup.AGENTS_MD_LIMIT + 1)})
+        self.run_setup()
+        head = (self.root / "AGENTS.md").read_text()[:600]
+        self.assertIn("> Warning: this file is", head)
+
+    def test_rejects_member_paths_that_could_break_hook_commands(self):
+        # Paths are pasted into shell hook commands.
+        (self.root / 'a"$(x)').mkdir()
+        self.manifest(['a"$(x)'])
+        with self.assertRaisesRegex(setup.SetupError, "may only use"):
+            self.run_setup()
+
     def test_requires_orca_manifest(self):
         (self.root / setup.MANIFEST).unlink()
         with self.assertRaisesRegex(setup.SetupError, "not an Orca task-folder"):
@@ -127,6 +156,12 @@ class ScopedGuard(Workspace):
         result = self.guard("cd skills && git commit --no-verify -m x", self.root)
         self.assertEqual(2, result.returncode)
         self.assertEqual(str(self.root / "skills"), json.loads(result.stdout)["cwd"])
+
+    def test_longer_folder_name_does_not_match_the_member(self):
+        # "skills" must not match "skills-context"; that commit belongs to another repo.
+        (self.root / "skills-context").mkdir()
+        result = self.guard("cd skills-context && git commit -m x", self.root)
+        self.assertEqual(0, result.returncode)
 
     def test_unreadable_event_blocks(self):
         env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)}

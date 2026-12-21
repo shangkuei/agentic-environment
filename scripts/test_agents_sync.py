@@ -128,7 +128,7 @@ class AgentsSync(unittest.TestCase):
     def selected_sync(self, env_text):
         (self.config / "targets.json").write_text(json.dumps([
             {"target": "~/.claude/CLAUDE.md", "parts": ["preferences.md", sync.SELECTED_PART, "claude-tail.md"]}]))
-        (self.config / "preferences").mkdir()
+        (self.config / "preferences").mkdir(exist_ok=True)
         (self.config / "preferences" / "zh.md").write_text("zh\n")
         (self.config / "preferences" / "squash.md").write_text("squash\n")
         env = self.config.parent / "local.env"
@@ -151,6 +151,28 @@ class AgentsSync(unittest.TestCase):
         out = self.selected_sync("AGENT_PREFERENCES='zh typo'\n")
         self.assertEqual(self.instructions.read_text(), "shared\nzh\nclaude\n")
         self.assertIn("unknown AGENT_PREFERENCES typo", out)
+
+    def test_unreadable_local_env_leaves_the_instructions_as_they_are(self):
+        # A typo elsewhere in local.env must not strip the chosen preferences from the live file.
+        self.selected_sync("AGENT_PREFERENCES='zh'\n")
+        out = self.selected_sync("AGENT_PREFERENCES='zh'\nSMB_MOUNT=typo\n")
+        self.assertEqual(self.instructions.read_text(), "shared\nzh\nclaude\n")
+        self.assertIn("left as they are", out)
+
+    def test_repeated_preference_is_added_once(self):
+        self.selected_sync("AGENT_PREFERENCES='zh zh'\n")
+        self.assertEqual(self.instructions.read_text(), "shared\nzh\nclaude\n")
+
+    def test_real_parts_join_with_one_blank_line_between_sections(self):
+        # Every part ends with a blank line and starts with its heading, so sections never run together.
+        config = Path(__file__).resolve().parent.parent / "config" / "agents"
+        names = sorted(path.stem for path in (config / "preferences").glob("*.md"))
+        target = next(t for t in sync.load_targets(config, config / "local", selected=names)
+                      if t.name == "~/.claude/CLAUDE.md")
+        text = target.source().decode()
+        self.assertNotIn("\n\n\n", text)
+        for heading in ("## Language", "## Asking", "## Pull requests", "## Claude Code specifics"):
+            self.assertIn("\n\n" + heading + "\n", text)
 
     def test_missing_local_folder_skips_only_its_targets(self):
         # A fresh host has no local files yet; the switch must still write the instructions.

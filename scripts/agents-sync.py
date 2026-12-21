@@ -17,6 +17,7 @@ is left alone. Diffs and imports turn the secret values back into placeholders.
 import argparse
 import difflib
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -24,16 +25,15 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vault_items  # noqa: E402  (one <item>/<profile> per profile)
-import importlib.util  # noqa: E402
 
 # local-settings.py owns config/local.env parsing; its name has a hyphen, so load it by path.
 _spec = importlib.util.spec_from_file_location("local_settings", Path(__file__).with_name("local-settings.py"))
 local_settings = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(local_settings)
-import tempfile
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config" / "agents"
 LOCAL_PREFIX = "local/"  # parts kept out of Git; activation reads them from the checkout
@@ -100,6 +100,8 @@ def digest(data):
 
 
 def read(path):
+    if path is None:  # a part that can't be resolved now
+        return None
     try:
         return path.read_bytes()
     except FileNotFoundError:
@@ -117,9 +119,12 @@ def state_path():
 
 def load_targets(config, local, vault=None, selected=()):
     """Read targets.json; parts under local/ come from the local folder, the rest from config,
-    and the selected-preferences part becomes one file per selected preference."""
+    and the selected-preferences part becomes one file per selected preference. With selected
+    None (local.env unreadable), targets using that part have no source and are left alone."""
     def part_paths(part):
         if part == SELECTED_PART:
+            if selected is None:
+                return [None]
             return [config / "preferences" / f"{name}.md" for name in selected]
         return [local / part[len(LOCAL_PREFIX):] if part.startswith(LOCAL_PREFIX) else config / part]
 
@@ -134,14 +139,15 @@ def load_targets(config, local, vault=None, selected=()):
 
 
 def selected_preferences(env, config):
-    """Names in AGENT_PREFERENCES that have a preferences/<name>.md; problems are warnings."""
+    """Names in AGENT_PREFERENCES that have a preferences/<name>.md, in order and once each.
+    None when local.env can't be parsed, so the files built from it keep their current content."""
     if env is None or not env.is_file():
         return []
     try:
-        names = local_settings.parse_env(env.read_text()).get("AGENT_PREFERENCES", "").split()
+        names = list(dict.fromkeys(local_settings.parse_env(env.read_text()).get("AGENT_PREFERENCES", "").split()))
     except ValueError as error:
-        print(f"warning: {env}: {error}; no optional preferences selected.")
-        return []
+        print(f"warning: {env}: {error}; files with optional preferences are left as they are.")
+        return None
     available = sorted(path.stem for path in (config / "preferences").glob("*.md"))
     unknown = [name for name in names if name not in available]
     if unknown:

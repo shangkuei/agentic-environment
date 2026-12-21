@@ -10,12 +10,18 @@ cwd and project, so it checks that repo's settings. Any error blocks, like the g
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 GUARD_SCRIPT = "scripts/agent_guard.py"
 BLOCK = 2   # Claude Code: exit 2 blocks the call and shows stderr to the agent
+
+
+def names(command, rel):
+    """Whether the command names the member folder as a whole path segment, not part of a longer name."""
+    return re.search(rf"(^|[\s/\"'=]){re.escape(rel)}(/|[\s\"';&|)]|$)", command) is not None
 
 
 def main(argv):
@@ -28,7 +34,7 @@ def main(argv):
     except Exception as e:   # fail closed, matching agent_guard.py
         print(f"scoped_agent_guard: could not read this tool call ({e}); blocking to be safe.", file=sys.stderr)
         return BLOCK
-    if not (cwd.is_relative_to(member) or rel in command):
+    if not (cwd.is_relative_to(member) or names(command, rel)):
         return 0
     guard = member / GUARD_SCRIPT
     if not guard.is_file():
