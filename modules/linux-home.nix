@@ -1,7 +1,7 @@
 { pkgs, host, ... }:
 # Standalone Home Manager user for non-NixOS Linux: the shared shell plus basic tools.
 {
-  imports = [ ./git.nix ./shell.nix ];
+  imports = [ ./editors.nix ./git.nix ./local-settings.nix ./shell.nix ./ssh.nix ];
   home.username = host.username;
   home.homeDirectory = host.homeDirectory;
   home.stateVersion = "26.05";

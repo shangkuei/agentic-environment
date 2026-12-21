@@ -56,9 +56,9 @@ render-planning-service *args:
 install-planning-cli checkout:
     scripts/install-planning-cli.sh "$1"
 
-# Write the Git identity now from Vaultwarden (rbw unlocked) or config/git/local.env.
-git-identity:
-    python3 -B scripts/git-identity.py --env config/git/local.env --rbw "$(command -v rbw)"
+# Write Git identity and SSH settings now from Vaultwarden (rbw unlocked) or config/local.env.
+local-settings:
+    python3 -B scripts/local-settings.py --env config/local.env --rbw "$(command -v rbw)"
 
 # Review agent instruction, settings and hook file differences before a switch.
 agents-review:

@@ -33,6 +33,6 @@ in {
   # file is written only after the owner's decision in `just agents-review`.
   home.activation.agentFiles = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${pkgs.python3}/bin/python3 -B ${../scripts/agents-sync.py} apply \
-      --config ${../config/agents} --local ${lib.escapeShellArg localDir}
+      --config ${../config/agents} --local ${lib.escapeShellArg localDir} --rbw ${pkgs.rbw}/bin/rbw
   '';
 }

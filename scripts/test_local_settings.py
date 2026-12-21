@@ -1,0 +1,90 @@
+import importlib.util
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+SCRIPT = Path(__file__).with_name("local-settings.py")
+spec = importlib.util.spec_from_file_location("local_settings", SCRIPT)
+local = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(local)
+
+
+def run(env_text, home, *extra):
+    env = home / "local.env"
+    if env_text is not None:
+        env.write_text(env_text)
+    return subprocess.run([sys.executable, "-B", str(SCRIPT), "--env", str(env), "--home", str(home), *extra],
+                          text=True, capture_output=True, check=True).stdout
+
+
+class LocalSettingsTests(unittest.TestCase):
+    def test_reads_the_quoting_the_bootstrap_wizard_writes(self):
+        # write_env stores KEY='value' and escapes single quotes as '\''.
+        values = local.parse_env("GIT_USER_NAME='Kuei, O'\\''Chen'\nexport GIT_USER_EMAIL=me@example.com\n")
+        self.assertEqual(values, {"GIT_USER_NAME": "Kuei, O'Chen", "GIT_USER_EMAIL": "me@example.com"})
+        self.assertEqual(local.parse_env(local.to_env(values)), values)
+
+    def test_rejects_typos(self):
+        with self.assertRaises(ValueError):
+            local.parse_env("GIT_USER_EMIAL=b\n")
+
+    def test_vault_items_map_to_env_keys(self):
+        entry = {"data": {"username": "me@example.com"},
+                 "fields": [{"name": "name", "value": "Kuei"}, {"name": "unrelated", "value": "x"}]}
+        self.assertEqual(local.from_vault("git-identity", entry), {"GIT_USER_EMAIL": "me@example.com", "GIT_USER_NAME": "Kuei"})
+        ssh = {"data": {}, "fields": [{"name": "agent_keys", "value": "~/.ssh/a ~/.ssh/b"}]}
+        self.assertEqual(local.from_vault("ssh", ssh), {"SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"})
+
+    def test_signing_is_enabled_only_with_a_key(self):
+        base = {"GIT_USER_NAME": "a", "GIT_USER_EMAIL": "b"}
+        self.assertNotIn("commit.gpgSign", dict(local.git_identity(base)))
+        signed = dict(local.git_identity({**base, "GIT_SIGNING_KEY": "~/.ssh/key.pub"}))
+        self.assertEqual(signed["commit.gpgSign"], "true")
+        self.assertFalse(signed["user.signingKey"].startswith("~"))  # git does not expand it
+
+    def test_writes_every_output_from_local_env(self):
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            (home / "sign.pub").write_text("ssh-ed25519 AAAA test\n")
+            out = run(f"GIT_USER_NAME='Name \"Q\"'\nGIT_USER_EMAIL=me@example.com\nGIT_SIGNING_KEY={home}/sign.pub\n"
+                      f"GIT_ALLOWED_SIGNERS={home}/signers\nSSH_AGENT_KEYS='~/.ssh/a ~/.ssh/b'\n"
+                      "SSH_GITHUB_IDENTITY=~/.ssh/gh\n", home)
+            name = subprocess.run(["git", "config", "--file", str(home / ".config/git/identity"), "user.name"],
+                                  text=True, capture_output=True, check=True).stdout.strip()
+            self.assertEqual(name, 'Name "Q"')
+            self.assertEqual((home / "signers").read_text(), "me@example.com ssh-ed25519 AAAA test\n")
+            self.assertIn("Host github.com\n  IdentityFile /", (home / ".ssh/config.local").read_text())
+            keys = (home / ".config/agentic-environment/ssh-agent-keys").read_text().splitlines()
+            self.assertEqual(len(keys), 2)
+            self.assertIn("2 agent key paths", out)
+
+    def test_default_allowed_signers_stays_under_home(self):
+        # A dry run with --home must never touch the real ~/.ssh.
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            (home / "sign.pub").write_text("ssh-ed25519 AAAA test\n")
+            run(f"GIT_USER_NAME=n\nGIT_USER_EMAIL=me@example.com\nGIT_SIGNING_KEY={home}/sign.pub\n", home)
+            self.assertTrue((home / ".ssh/allowed_signers").is_file())
+
+    def test_invalid_env_warns_and_keeps_current_files(self):
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            identity = home / ".config/git/identity"
+            identity.parent.mkdir(parents=True)
+            identity.write_text("[user]\n\tname = kept\n")
+            out = run("GIT_USER_EMIAL=typo\n", home)  # exit 0: activation continues
+            self.assertIn("warning", out)
+            self.assertEqual(identity.read_text(), "[user]\n\tname = kept\n")
+
+    def test_missing_env_and_vault_writes_nothing(self):
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            out = run(None, home)
+            self.assertIn("nothing in Vaultwarden", out)
+            self.assertFalse((home / ".ssh").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

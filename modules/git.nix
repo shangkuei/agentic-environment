@@ -1,10 +1,7 @@
 { config, pkgs, lib, ... }:
-# Shared Git behavior and delta. The identity (name, email, signing key) is personal data, so
-# activation renders it to ~/.config/git/identity, which this config includes: from the Vaultwarden
-# item `git-identity` when rbw is unlocked, otherwise from the ignored config/git/local.env. ~/.gitconfig stays user-writable for `git config --global`.
-let
-  localEnv = "${config.home.homeDirectory}/dev/shangkuei/agentic-environment/config/git/local.env";
-in
+# Shared Git behavior and delta. The identity (name, email, signing key) is personal data;
+# modules/local-settings.nix writes it to ~/.config/git/identity, which this config includes.
+# ~/.gitconfig stays user-writable for `git config --global`.
 {
   programs.git = {
     enable = true;
@@ -29,11 +26,6 @@ in
       { path = "~/.config/git/identity"; }
     ];
   };
-  home.activation.gitIdentity = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${pkgs.python3}/bin/python3 -B ${../scripts/git-identity.py} \
-      --env ${lib.escapeShellArg localEnv} --git ${config.programs.git.package}/bin/git \
-      --rbw ${pkgs.rbw}/bin/rbw
-  '';
   programs.delta = {
     enable = true;
     enableGitIntegration = true;

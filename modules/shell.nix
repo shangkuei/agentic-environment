@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 # Interactive zsh for macOS and Linux: oh-my-zsh plugins and a starship prompt.
-# ~/.env.zsh (PATH entries, variables, ssh-agent) stays with chezmoi and is sourced last.
+# PATH entries, variables and the shared ssh-agent live here; ~/.env.zsh, where chezmoi still writes one
+# (Linux), is sourced after them.
 # Spec: agentic-environment-context .scratch/shell-handover/spec.md
 let
   inherit (pkgs.stdenv) isDarwin isLinux;
@@ -22,6 +23,8 @@ in
     LANG = "en_US.UTF-8";
     LC_ALL = "en_US.UTF-8";
     LC_TYPE = "en_US.UTF-8";
+    LC_CTYPE = "en_US.UTF-8";
+    KEYTIMEOUT = "500";
     LESS = "-R -i -M -S -x4";
     LESSHISTFILE = "${config.xdg.stateHome}/less/history";
   } // lib.optionalAttrs isDarwin { BROWSER = "open"; };
@@ -69,6 +72,28 @@ in
           path=($PYENV_ROOT/bin $path)
           eval "$(pyenv init - zsh)"
         fi
+        path=($HOME/go/bin $HOME/.local/bin ${lib.optionalString isDarwin "/opt/homebrew/bin"} $path)
+        # One ssh-agent shared by every shell at a fixed socket. Start it, and add the keys listed by
+        # activation (from Vaultwarden or config/local.env), only when no agent answers there; the
+        # lock stops shells that open together from racing.
+        export SSH_AUTH_SOCK="''${XDG_STATE_HOME:-$HOME/.local/state}/ssh/agent.sock"
+        () {
+          zmodload zsh/system || return
+          mkdir -p -m 700 "''${SSH_AUTH_SOCK:h}" || return
+          local lock_fd agent_status key keys_file=$HOME/.config/agentic-environment/ssh-agent-keys
+          : >>| "$SSH_AUTH_SOCK.lock" || return  # zsystem flock needs the file to exist
+          zsystem flock -t 10 -f lock_fd "$SSH_AUTH_SOCK.lock" || return
+          ssh-add -l >/dev/null 2>&1
+          agent_status=$?
+          if (( agent_status == 2 )); then
+            rm -f "$SSH_AUTH_SOCK"
+            ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null && agent_status=1
+          fi
+          if (( agent_status == 1 )) && [[ -r $keys_file ]]; then
+            for key in ''${(f)"$(<$keys_file)"}; do ssh-add -q "$key"; done
+          fi
+          zsystem flock -u $lock_fd
+        }
         [[ -r $HOME/.env.zsh ]] && source $HOME/.env.zsh
         # Nix-provided tools win over Homebrew and system copies; drop later duplicates.
         path=($HOME/.nix-profile/bin /etc/profiles/per-user/$USER/bin /run/current-system/sw/bin
@@ -101,6 +126,8 @@ in
   programs.fzf = {
     enable = true;
     enableZshIntegration = false;
+    defaultCommand = "fd --type f --hidden --follow --exclude .git";
+    defaultOptions = [ "--height 40%" "--reverse" "--border" ];
   };
   programs.starship.enable = true;
   programs.direnv = {

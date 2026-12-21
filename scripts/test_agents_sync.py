@@ -145,3 +145,53 @@ class AgentsSync(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VaultPlaceholders(unittest.TestCase):
+    """Secrets come from Vaultwarden and must never reach the repository copy."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.home, self.config = root / "home", root / "config"
+        self.config.mkdir()
+        (self.config / "targets.json").write_text(json.dumps([{"target": "~/zed.json", "parts": ["zed.json"]}]))
+        self.part = self.config / "zed.json"
+        self.part.write_text('{"token": "{{vault:zed/github_token}}"}\n')
+        self.live = self.home / "zed.json"
+        env = patch.dict(os.environ, {"HOME": str(self.home), "XDG_STATE_HOME": str(root / "state")})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def run_sync(self, command, answers="", secret="s3cret"):
+        values = {("zed", "github_token"): secret}
+        with patch.object(sync.Vault, "field", lambda vault, item, name: values.get((item, name))), \
+                patch("builtins.input", side_effect=list(answers) or EOFError), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            code = sync.main([command, "--config", str(self.config)])
+        return code, out.getvalue()
+
+    def test_apply_fills_the_secret(self):
+        self.run_sync("apply")
+        self.assertEqual(self.live.read_text(), '{"token": "s3cret"}\n')
+
+    def test_locked_vault_leaves_the_live_file_alone(self):
+        self.home.mkdir()
+        self.live.write_text('{"token": "old"}\n')
+        _, out = self.run_sync("apply", secret=None)
+        self.assertEqual(self.live.read_text(), '{"token": "old"}\n')
+        self.assertIn("source missing", out)
+
+    def test_review_diff_and_import_hide_the_secret(self):
+        self.run_sync("apply")
+        self.live.write_text('{"token": "s3cret", "theme": "dark"}\n')  # the app added a setting
+        _, out = self.run_sync("review", "i")
+        self.assertNotIn("s3cret", out)
+        self.assertEqual(self.part.read_text(), '{"token": "{{vault:zed/github_token}}", "theme": "dark"}\n')
+
+    def test_import_refuses_a_secret_changed_in_the_app(self):
+        self.run_sync("apply")
+        self.live.write_text('{"token": "new-token"}\n')
+        self.run_sync("review", "i")
+        self.assertNotIn("new-token", self.part.read_text())

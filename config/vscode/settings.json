@@ -1,0 +1,19 @@
+{
+  "comment": "Default formatter per language, merged into each named VS Code profile at activation. Other settings stay with VS Code and Settings Sync.",
+  "profiles": {
+    "Default": {
+      "json": "vscode.json-language-features",
+      "jsonc": "vscode.json-language-features",
+      "yaml": "redhat.vscode-yaml",
+      "shellscript": "foxundermoon.shell-format",
+      "go": "golang.go",
+      "terraform": "hashicorp.terraform",
+      "terraform-vars": "hashicorp.terraform"
+    },
+    "Baseline": {
+      "python": "charliermarsh.ruff",
+      "yaml": "redhat.vscode-yaml",
+      "shellscript": "foxundermoon.shell-format"
+    }
+  }
+}

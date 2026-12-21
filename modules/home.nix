@@ -1,6 +1,6 @@
 { pkgs, host, ... }:
 {
-  imports = [ ./agents.nix ./git.nix ./packages.nix ./shell.nix ];
+  imports = [ ./agents.nix ./editors.nix ./git.nix ./local-settings.nix ./packages.nix ./shell.nix ./ssh.nix ];
   home.username = host.username;
   home.homeDirectory = host.homeDirectory;
   home.stateVersion = "26.05";
