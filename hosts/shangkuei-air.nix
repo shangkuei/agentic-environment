@@ -1,3 +1,4 @@
+# MacBook Air (profile shangkuei-air). inventoryId keeps the hardware inventory name.
 {
   inventoryId = "laptop-01";
   role = "reference";

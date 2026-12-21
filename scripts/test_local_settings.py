@@ -33,9 +33,9 @@ class LocalSettingsTests(unittest.TestCase):
     def test_vault_items_map_to_env_keys(self):
         entry = {"data": {"username": "me@example.com"},
                  "fields": [{"name": "name", "value": "Kuei"}, {"name": "unrelated", "value": "x"}]}
-        self.assertEqual(local.from_vault("git-identity", entry), {"GIT_USER_EMAIL": "me@example.com", "GIT_USER_NAME": "Kuei"})
+        self.assertEqual(local.from_vault("git-identity", local.vault_items.fields(entry)), {"GIT_USER_EMAIL": "me@example.com", "GIT_USER_NAME": "Kuei"})
         ssh = {"data": {}, "fields": [{"name": "agent_keys", "value": "~/.ssh/a ~/.ssh/b"}]}
-        self.assertEqual(local.from_vault("ssh", ssh), {"SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"})
+        self.assertEqual(local.from_vault("ssh", local.vault_items.fields(ssh)), {"SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"})
 
     def test_signing_is_enabled_only_with_a_key(self):
         base = {"GIT_USER_NAME": "a", "GIT_USER_EMAIL": "b"}

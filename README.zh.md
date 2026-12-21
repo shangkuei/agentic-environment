@@ -1,4 +1,4 @@
-<!-- source-sha256: 0c2b51828f3b5463fecc0474d46196b7e4527b757d6d57c4ac50a3e1f8077af8 -->
+<!-- source-sha256: b582a38cfb4c14ed694de034223cf44c26003213c144e525852d648465206480 -->
 
 # 個人 Agent 環境實作
 
@@ -8,7 +8,7 @@
 
 ## 日常指令
 
-確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build laptop` 建置、`just review laptop` 審閱、`just activate laptop` 啟用，每個指令都會逐步顯示進度。
+確認 PATH 上有 `just` 後，執行 `just` 查看指令清單。用 `just test` 跑離線測試，`just versions` 核對目前 Mac 與 repo 的版本，再依需要用 `just build`、`just review`、`just activate` 建置、審閱並啟用這台 Mac 的設定檔（`AGENTIC_ENVIRONMENT_PROFILE`，例如 `shangkuei-air`；第一次啟用前請明確指定），每個指令都會逐步顯示進度。
 
 用 `just update` 把 nixpkgs、nix-darwin 與 Home Manager 移到各自發布分支的最新 commit，建置並列出套件變更；commit 後再執行 `just review`。用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示；Nix 輸入有新版本時會提示執行 `just update`。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
 
@@ -20,7 +20,7 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 
 [`config/agents/`](config/agents/README.md) 保存所有 agent 共用的全域指示，並列出全機的指示、設定和 hook 檔案。Home Manager 連結 engineering-skills 的 agent 和 skill，並在啟用時以受保護的複本寫入這些檔案。switch 前執行 `just agents-review`，逐一查看差異並決定寫入、跳過或收回；`just check-agents` 回報目前狀態。
 
-個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從 Vaultwarden 的 `git-identity` 與 `ssh` 項目寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串填入。不需 switch 時可執行 `just local-settings` 重新寫入。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb` 登入項目掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。
+個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從 Vaultwarden 的 `git-identity` 與 `ssh` 項目寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。每個項目由所有設定檔共用；名為 `<item>/<profile>` 的項目（例如 `ssh/shangkuei-air`）只對該設定檔逐欄覆寫。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串填入。不需 switch 時可執行 `just local-settings` 重新寫入。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb` 登入項目掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。
 
 ## 初始安裝與啟用 Nix
 
@@ -29,7 +29,7 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 在新主機先安裝 Xcode Command Line Tools（`xcode-select --install`），把本儲存庫 clone 到 `~/dev/shangkuei/agentic-environment`，再於自己的終端機執行 [macOS 初始安裝](scripts/bootstrap-macos.sh)：
 
 ```sh
-scripts/bootstrap-macos.sh laptop   # 或 mac-studio，或新的主機名稱
+scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio，或新的主機名稱
 ```
 
 它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後以 `chezmoi init --apply` 套用 chezmoi 仍負責的設定。請先從另一台 Mac 複製被 Git 忽略的 `config/agents/local/`，否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。
@@ -38,7 +38,7 @@ scripts/bootstrap-macos.sh laptop   # 或 mac-studio，或新的主機名稱
 
 在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh [host]`（預設 `linux`，建置為 `<host>-<arch>`）會在缺少時安裝同一版 Nix，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
 
-建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review laptop` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
+建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review shangkuei-air` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
 
 ## 設定權責
 

@@ -201,7 +201,8 @@ finish() {
 run_wizard() {
 TOTAL_STAGES=8
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-PROFILE=${1:-laptop}
+PROFILE=${1:-${AGENTIC_ENVIRONMENT_PROFILE:-}}
+[[ -n "$PROFILE" ]] || { printf 'Usage: scripts/bootstrap-macos.sh <profile>  (hosts/<profile>.nix; created if missing)\n' >&2; exit 2; }
 [[ "$PROFILE" =~ ^[a-z][a-z0-9-]*$ ]] || { printf 'Profile names use lowercase letters, digits and dashes.\n' >&2; exit 2; }
 HOST_FILE="$ENV_ROOT/hosts/$PROFILE.nix"
 NIX_DAEMON_PROFILE=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh

@@ -31,13 +31,13 @@ python3 - "$ACTIVATION_REVIEW" <<'PY'
 import json, pathlib, subprocess, sys
 receipt = pathlib.Path(sys.argv[1]).resolve(strict=True)
 review = json.loads(receipt.read_text())
-subprocess.run([sys.executable, "scripts/review-nix-activation.py", "laptop", "--verify-receipt", str(receipt)], check=True)
+subprocess.run([sys.executable, "scripts/review-nix-activation.py", "shangkuei-air", "--verify-receipt", str(receipt)], check=True)
 subprocess.run(["/usr/bin/sudo", review["nixEnvExecutable"], "-p", "/nix/var/nix/profiles/system", "--set", review["closure"]], check=True)
 subprocess.run(["/usr/bin/sudo", review["closure"] + "/activate"], check=True)
 PY
 ```
 
-`just activate laptop` runs these same three steps (verify, set the profile, activate) and prints each one.
+`just activate` runs these same three steps for this Mac's profile (`AGENTIC_ENVIRONMENT_PROFILE`, set by nix-darwin; name it, e.g. `just activate shangkuei-air`, before the first activation) (verify, set the profile, activate) and prints each one.
 
 If activation fails after setting the generation, retain its output and inspect the specific failure before retrying. Do not substitute a rebuild from newer source or bypass an unknown-file guard. This procedure is deliberately bound to the reviewed destination and previous active-system state, so a successful activation invalidates that receipt for subsequent use.
 

@@ -5,6 +5,11 @@ let
   # engineering-skills checkout, kept at its original folder name; links point into it so skill
   # edits apply without a switch.
   skillsRoot = host.skillsCheckout;
+  # agents-sync.py reads {{vault:...}} placeholders through vault_items.py.
+  agentsSync = lib.fileset.toSource {
+    root = ../scripts;
+    fileset = lib.fileset.unions [ ../scripts/agents-sync.py ../scripts/vault_items.py ];
+  };
 
   agents = [ "accessibility-auditor" "code-reviewer" "security-auditor" "test-engineer" "web-performance-auditor" ];
   skills = [
@@ -32,7 +37,7 @@ in {
   # Instructions, settings and hooks are guarded copies, not links: apps rewrite them. A changed
   # file is written only after the owner's decision in `just agents-review`.
   home.activation.agentFiles = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${pkgs.python3}/bin/python3 -B ${../scripts/agents-sync.py} apply \
+    run ${pkgs.python3}/bin/python3 -B ${agentsSync}/agents-sync.py apply --profile ${lib.escapeShellArg host.name} \
       --config ${../config/agents} --local ${lib.escapeShellArg localDir} --rbw ${pkgs.rbw}/bin/rbw
   '';
 }

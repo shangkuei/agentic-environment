@@ -11,6 +11,8 @@
   nix.enable = false;
   users.users.${host.username}.home = host.homeDirectory;
   environment.variables.AGENTIC_ENVIRONMENT_HOST = host.inventoryId;
+  # The hosts/<name>.nix profile this Mac runs; the default for just build/review/activate.
+  environment.variables.AGENTIC_ENVIRONMENT_PROFILE = host.name;
   # Keep existing Homebrew/CLI bootstrap tools reachable in noninteractive login
   # shells, after managed/system commands. Their owners remain unchanged.
   environment.systemPath = lib.mkAfter [ "/opt/homebrew/bin" "$HOME/.local/bin" ];

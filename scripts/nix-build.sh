@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ENV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-HOST_PROFILE=${1:-laptop}
+HOST_PROFILE=${1:-${AGENTIC_ENVIRONMENT_PROFILE:-}}
+[[ -n "$HOST_PROFILE" ]] || { printf 'Name the profile: hosts/<profile>.nix (no AGENTIC_ENVIRONMENT_PROFILE yet).\n' >&2; exit 2; }
 [[ -f "$ENV_ROOT/hosts/$HOST_PROFILE.nix" ]] || {
   printf 'No hosts/%s.nix. Create it with: scripts/new-host.py %s\n' "$HOST_PROFILE" "$HOST_PROFILE" >&2; exit 2; }
 if ! command -v nix >/dev/null 2>&1 && [[ -r /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]]; then

@@ -24,6 +24,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vault_items  # noqa: E402  (shared item plus <item>/<profile> override)
 import tempfile
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config" / "agents"
@@ -40,26 +43,16 @@ PLACEHOLDER = re.compile(rb"\{\{vault:([A-Za-z0-9_-]+)/([A-Za-z0-9_-]+)\}\}")
 
 
 class Vault:
-    """Read item fields through rbw, once per item; None when locked, missing or unknown."""
+    """Item fields through rbw, once per item, with <item>/<profile> overrides; None when locked or missing."""
 
-    def __init__(self, rbw):
-        self.rbw, self.items = rbw, {}
+    def __init__(self, rbw, profile=None):
+        self.rbw, self.profile, self.items = rbw, profile, {}
 
     def field(self, item, name):
         if item not in self.items:
-            self.items[item] = self._load(item)
-        entry = self.items[item]
-        if entry is None:
-            return None
-        if name in ("username", "password"):
-            return (entry.get("data") or {}).get(name)
-        return next((f.get("value") for f in entry.get("fields") or [] if f.get("name") == name), None)
+            self.items[item] = vault_items.read(self.rbw, item, self.profile)
+        return (self.items[item] or {}).get(name)
 
-    def _load(self, item):
-        if not self.rbw or subprocess.run([self.rbw, "unlocked"], capture_output=True).returncode:
-            return None
-        result = subprocess.run([self.rbw, "get", "--raw", item], capture_output=True, text=True)
-        return json.loads(result.stdout) if result.returncode == 0 else None
 
 HOOK_INSTALLERS = (("orca", "Orca"),)
 
@@ -289,8 +282,10 @@ def main(argv=None):
     parser.add_argument("--config", type=Path, default=CONFIG_DIR, help="agents config folder")
     parser.add_argument("--local", type=Path, help="folder for local/ parts (default: <config>/local)")
     parser.add_argument("--rbw", default=shutil.which("rbw"), help="rbw executable for {{vault:...}} parts")
+    parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"),
+                        help="hosts/<profile>.nix; its <item>/<profile> vault items override the shared ones")
     args = parser.parse_args(argv)
-    vault = Vault(args.rbw)
+    vault = Vault(args.rbw, args.profile)
     targets, state = load_targets(args.config, args.local or args.config / "local", vault), load_state()
     return {"review": review, "apply": apply, "check": check}[args.command](targets, state)
 

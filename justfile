@@ -18,22 +18,22 @@ check-updates *args:
     @python3 -B scripts/check-updates.py "$@"
 
 # Move Nix inputs to their release branch heads, build, and list package changes.
-update profile="laptop":
+update profile=env_var_or_default("AGENTIC_ENVIRONMENT_PROFILE", ""):
     python3 -B scripts/update-inputs.py
     scripts/nix-build.sh "$1"
     nix store diff-closures /run/current-system "./result-$1"
     @echo "Commit flake.nix, flake.lock and tools/versions.json, then run just review $1."
 
-# Build the macOS system for hosts/<profile>.nix without activating it.
-build profile="laptop":
+# Build the macOS system for hosts/<profile>.nix (default: this Mac's profile) without activating it.
+build profile=env_var_or_default("AGENTIC_ENVIRONMENT_PROFILE", ""):
     scripts/nix-build.sh "$1"
 
 # Review the specified built system and current activation targets.
-review profile="laptop" *args:
+review profile=env_var_or_default("AGENTIC_ENVIRONMENT_PROFILE", "") *args:
     python3 -B scripts/review-nix-activation.py "$@"
 
 # Activate the latest reviewed system with sudo, after re-verifying its receipt.
-activate profile="laptop":
+activate profile=env_var_or_default("AGENTIC_ENVIRONMENT_PROFILE", ""):
     python3 -B scripts/activate.py "$1"
 
 # Check the current Mac's tools and Nix daemon.

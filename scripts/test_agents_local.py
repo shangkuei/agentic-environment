@@ -64,43 +64,43 @@ class AgentsLocalTests(unittest.TestCase):
 
     def test_each_host_has_its_own_item(self):
         # Two Macs have different hooks; one host's backup must not replace the other's.
-        (self.local / "claude-settings.json").write_text("laptop")
-        self.run_script("backup", "laptop")
+        (self.local / "claude-settings.json").write_text("shangkuei-air")
+        self.run_script("backup", "shangkuei-air")
         (self.local / "claude-settings.json").write_text("studio")
         self.run_script("backup", "mac-studio")
         names = {item["name"]: item["attachments"][0]["data"] for item in self.items()}
-        self.assertEqual(names, {"agentic-environment/agents-local/laptop": "laptop",
+        self.assertEqual(names, {"agentic-environment/agents-local/shangkuei-air": "shangkuei-air",
                                  "agentic-environment/agents-local/mac-studio": "studio"})
 
     def test_backup_again_replaces_the_attachment(self):
         (self.local / "codex-hooks.json").write_text("v1")
-        self.run_script("backup", "laptop")
+        self.run_script("backup", "shangkuei-air")
         (self.local / "codex-hooks.json").write_text("v2")
-        self.run_script("backup", "laptop")
+        self.run_script("backup", "shangkuei-air")
         attachments = self.items()[0]["attachments"]
         self.assertEqual([a["data"] for a in attachments], ["v2"])
 
     def test_restore_never_silently_replaces_a_changed_file(self):
         (self.local / "agy-hooks.json").write_text("vault")
-        self.run_script("backup", "laptop")
+        self.run_script("backup", "shangkuei-air")
         (self.local / "agy-hooks.json").write_text("edited here")
-        result = self.run_script("restore", "laptop")
+        result = self.run_script("restore", "shangkuei-air")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.local / "agy-hooks.json").read_text(), "edited here")
-        self.run_script("restore", "laptop", "--force")
+        self.run_script("restore", "shangkuei-air", "--force")
         self.assertEqual((self.local / "agy-hooks.json").read_text(), "vault")
         self.assertEqual((self.local / "agy-hooks.json.before-restore").read_text(), "edited here")
 
     def test_restore_fills_an_empty_checkout(self):
         (self.local / "claude-settings.json").write_text("{}")
-        self.run_script("backup", "laptop")
+        self.run_script("backup", "shangkuei-air")
         (self.local / "claude-settings.json").unlink()
-        self.assertEqual(self.run_script("restore", "laptop").returncode, 0)
+        self.assertEqual(self.run_script("restore", "shangkuei-air").returncode, 0)
         self.assertEqual((self.local / "claude-settings.json").read_text(), "{}")
 
     def test_locked_vault_stops_before_any_change(self):
         (self.local / "claude-settings.json").write_text("{}")
-        result = self.run_script("backup", "laptop", status="locked")
+        result = self.run_script("backup", "shangkuei-air", status="locked")
         self.assertIn("bw unlock", result.stderr)
         self.assertFalse(self.state.exists())
 

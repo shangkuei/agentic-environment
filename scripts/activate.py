@@ -60,8 +60,10 @@ def run_activation(closure):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")), nargs="?", default="laptop")
+    parser.add_argument("profile", nargs="?", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"))
     args = parser.parse_args()
+    if not args.profile or not (ROOT / "hosts" / f"{args.profile}.nix").is_file():
+        parser.error(f"name a profile from hosts/ (got {args.profile!r}; AGENTIC_ENVIRONMENT_PROFILE is set after the first activation)")
     if not LATEST.is_file():
         raise SystemExit("No review receipt. Run: just build {0} && just review {0}".format(args.profile))
     receipt = Path(LATEST.read_text().strip()).resolve(strict=True)

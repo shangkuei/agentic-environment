@@ -17,7 +17,11 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vault_items  # noqa: E402  (shared item plus <item>/<profile> override)
 
 VAULT_ITEMS = {
     "git-identity": {"username": "GIT_USER_EMAIL", "name": "GIT_USER_NAME",
@@ -63,22 +67,20 @@ def to_env(values):
     return "\n".join([header] + [f"{key}={quote(values[key])}" for key in sorted(values)]) + "\n"
 
 
-def from_vault(item, entry):
-    """Map an `rbw get --raw` entry to local.env keys; the login username is a field too."""
-    fields = {f.get("name"): f.get("value") for f in entry.get("fields") or []}
-    fields["username"] = (entry.get("data") or {}).get("username")
+def from_vault(item, fields):
+    """Map an item's fields (the login username is one) to local.env keys."""
     return {key: fields[name] for name, key in VAULT_ITEMS[item].items() if fields.get(name)}
 
 
-def read_vault(rbw):
-    """Values from every vault item found, or None when rbw is locked or missing."""
-    if not rbw or subprocess.run([rbw, "unlocked"], capture_output=True).returncode != 0:
+def read_vault(rbw, profile=None):
+    """Values from every vault item found (with profile overrides), or None when rbw is locked or missing."""
+    if not vault_items.unlocked(rbw):
         return None
     values = {}
     for item in VAULT_ITEMS:
-        result = subprocess.run([rbw, "get", "--raw", item], text=True, capture_output=True)
-        if result.returncode == 0:
-            values.update(from_vault(item, json.loads(result.stdout)))
+        fields = vault_items.read(rbw, item, profile)
+        if fields:
+            values.update(from_vault(item, fields))
     return values
 
 
@@ -187,6 +189,8 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home())
     parser.add_argument("--git", default="git")
     parser.add_argument("--rbw", help="rbw executable; omit to use local.env only")
+    parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"),
+                        help="hosts/<profile>.nix; its <item>/<profile> vault items override the shared ones")
     parser.add_argument("--ask", action="store_true", help="prompt for each value and save it to --env first")
     args = parser.parse_args()
     try:
@@ -199,7 +203,7 @@ def main():
         values = ask(values)
         write_file(args.env, to_env(values), 0o600)
         print(f"Local settings: saved {args.env}.")
-    vault = read_vault(args.rbw)
+    vault = read_vault(args.rbw, args.profile)
     if vault is None:
         print(f"Local settings: rbw is locked or missing; using {args.env}.")
     elif vault:

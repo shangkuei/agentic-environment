@@ -16,11 +16,13 @@ ALLOW = {
     'com.apple.driver.AppleBluetoothMultitouch.trackpad': TRACKPAD,
 }
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--profile', choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")), default='laptop')
+parser.add_argument('--profile', default=os.environ.get('AGENTIC_ENVIRONMENT_PROFILE'))
 parser.add_argument('--snapshot-only', action='store_true')
 parser.add_argument('--observe', action='store_true', help='Report current-to-desired deltas without requiring equality; selected read failures still fail')
 parser.add_argument('--compare-snapshot', type=Path, help='Also require every declaration to match a stored value/type in this prior observation')
 args = parser.parse_args()
+if not args.profile or not (ROOT / "hosts" / f"{args.profile}.nix").is_file():
+    parser.error(f"name a profile from hosts/ (got {args.profile!r}; AGENTIC_ENVIRONMENT_PROFILE is set after the first activation)")
 def kind(value):
     return 'boolean' if isinstance(value, bool) else 'integer' if isinstance(value, int) else 'float' if isinstance(value, float) else 'string' if isinstance(value, str) else 'unsupported'
 def read(domain, key):

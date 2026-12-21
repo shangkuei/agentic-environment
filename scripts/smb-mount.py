@@ -51,20 +51,20 @@ def reachable(share, timeout=3):
         return False
 
 
-def credentials(rbw):
-    result = subprocess.run([rbw, "get", "--raw", "smb"], capture_output=True, text=True)
-    if result.returncode != 0:
+def credentials(rbw, profile):
+    fields = local_settings.vault_items.read(rbw, "smb", profile)
+    if fields is None:
         sys.exit("No Vaultwarden login `smb`, or rbw is locked. Run: rbw unlock")
-    data = json.loads(result.stdout).get("data") or {}
-    if not (data.get("username") and data.get("password")):
-        sys.exit("The Vaultwarden item `smb` needs a username and a password.")
-    return data["username"], data["password"]
+    if not (fields.get("username") and fields.get("password")):
+        sys.exit(f"The Vaultwarden items `smb`{f' and `smb/{profile}`' if profile else ''} need a username and a password.")
+    return fields["username"], fields["password"]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--env", type=Path, default=CHECKOUT / "config/local.env")
     parser.add_argument("--rbw", default=shutil.which("rbw") or "rbw")
+    parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"))
     parser.add_argument("--activation", action="store_true", help="warn instead of failing; stay quiet without SMB_MOUNTS")
     args = parser.parse_args()
     try:
@@ -97,7 +97,7 @@ def mount_all(args):
             pending.append((share, directory))
     if not pending:
         return
-    username, password = credentials(args.rbw)
+    username, password = credentials(args.rbw, args.profile)
     failed = False
     for share, directory in pending:
         directory.mkdir(parents=True, exist_ok=True)

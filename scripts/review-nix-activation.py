@@ -9,10 +9,12 @@ import argparse, datetime, hashlib, json, os, plistlib, re, shlex, shutil, stat,
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("profile", choices=sorted(path.stem for path in (ROOT / "hosts").glob("*.nix")), nargs="?", default="laptop")
+parser.add_argument("profile", nargs="?", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"))
 parser.add_argument("--verify-receipt", type=Path, help="Refuse source, closure or destination drift from a prior clean receipt")
 parser.add_argument("--json", action="store_true", help="print the summary as JSON instead of text")
 args = parser.parse_args()
+if not args.profile or not (ROOT / "hosts" / f"{args.profile}.nix").is_file():
+    parser.error(f"name a profile from hosts/ (got {args.profile!r}; AGENTIC_ENVIRONMENT_PROFILE is set after the first activation)")
 STAGES = 6
 def step(number, text):
     """Progress goes to stderr so stdout stays the result; under activate.py it is a sub-step."""

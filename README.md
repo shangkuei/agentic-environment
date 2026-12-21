@@ -6,7 +6,7 @@ Executable configuration, bootstrap procedures, and checks for the personal agen
 
 ## Everyday commands
 
-With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build laptop`, `just review laptop` and `just activate laptop` to build, review and switch; each prints its steps as it goes.
+With `just` on PATH, run `just` for the recipe list. Use `just test` for offline tests, `just versions` to compare the current Mac with repo pins, and `just build`, `just review` and `just activate` to build, review and switch this Mac's profile (`AGENTIC_ENVIRONMENT_PROFILE`, e.g. `shangkuei-air`; name it explicitly before the first activation); each prints its steps as it goes.
 
 Run `just update` to move nixpkgs, nix-darwin and Home Manager to their release branch heads, build, and list package changes; commit, then `just review`. Run `just check-updates` for the upstream report and `just check-updates --last` for the last weekly result. On the configured Mac, the first interactive zsh after seven days starts the check in the background. A later shell shows a short notice when actionable findings change, and points to `just update` when a Nix input moved. Selected Homebrew tools query the public catalog directly; the wider Homebrew inventory uses the local catalog.
 
@@ -18,14 +18,14 @@ Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`)
 
 [`config/agents/`](config/agents/README.md) holds the global instructions for every agent and lists each machine-wide instruction, settings and hook file. Home Manager links the engineering-skills agents and skills, and its activation writes those files as guarded copies. Run `just agents-review` before a switch to see each difference and decide to write, skip or import it. `just check-agents` reports the state.
 
-Personal settings stay out of this public repository. Activation writes the Git identity (`~/.config/git/identity`), `allowed_signers`, `~/.ssh/config.local` and the ssh-agent key list from the Vaultwarden items `git-identity` and `ssh` when `rbw` is unlocked, or from the ignored `config/local.env` (see `config/local.env.example`). The vault is optional: `config/local.env` alone works. Secrets such as Zed's tokens come only from Vaultwarden, through `{{vault:item/field}}` placeholders in `config/agents`. Run `just local-settings` to refresh without a switch. Activation, or `just mount` in between, mounts the SMB shares in `SMB_MOUNTS` with the Vaultwarden login `smb`; problems are only warnings. The ignored agent files in `config/agents/local/` are backed up per host to Vaultwarden with `just agents-backup <host>` and restored with `just agents-restore <host>`.
+Personal settings stay out of this public repository. Activation writes the Git identity (`~/.config/git/identity`), `allowed_signers`, `~/.ssh/config.local` and the ssh-agent key list from the Vaultwarden items `git-identity` and `ssh` when `rbw` is unlocked, or from the ignored `config/local.env` (see `config/local.env.example`). The vault is optional: `config/local.env` alone works. Each item is shared by every profile; an item named `<item>/<profile>` (for example `ssh/shangkuei-air`) overrides its fields for that profile only. Secrets such as Zed's tokens come only from Vaultwarden, through `{{vault:item/field}}` placeholders in `config/agents`. Run `just local-settings` to refresh without a switch. Activation, or `just mount` in between, mounts the SMB shares in `SMB_MOUNTS` with the Vaultwarden login `smb`; problems are only warnings. The ignored agent files in `config/agents/local/` are backed up per host to Vaultwarden with `just agents-backup <host>` and restored with `just agents-restore <host>`.
 
 ## Nix bootstrap and activation
 
 Nix revision `2bb7097…` is active on this laptop after the initial, PATH and selected-desktop activations. The targeted user-shell repair has also completed. Do not rerun the installer or historical activation receipts. See the [actual shell compatibility record](docs/shell-path-compatibility.md). The reviewed shell-owner change is committed locally as `a434ab6…`, with unsigned local commits explicitly selected by the owner on 2026-11-23. Global signing configuration is unchanged. No sudo step is needed for that source repair. On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
 
 ```sh
-scripts/bootstrap-macos.sh laptop   # or mac-studio, or a new host name
+scripts/bootstrap-macos.sh shangkuei-air   # this MacBook Air; or mac-studio, or a new host name
 ```
 
 It skips finished steps and walks through: Command Line Tools; Homebrew from its pinned, checksum-verified `Homebrew.pkg`; Nix from the pinned NixOS/nix-installer 2.35.4 (user-profile modification disabled); `just build` and `just review`; activation with your own `sudo`; then `chezmoi init --apply` for the settings chezmoi still owns. Copy the ignored `config/agents/local/` from another Mac first, or activation skips those files. No password is captured by this repository or an agent.
@@ -34,7 +34,7 @@ Each `hosts/<name>.nix` is a profile: the flake builds every file there, so addi
 
 On non-NixOS Linux, `scripts/bootstrap-linux.sh [host]` (default `linux`, built as `<host>-<arch>`) installs the same pinned Nix if missing and switches the standalone Home Manager configuration, keeping replaced files as `*.before-home-manager`.
 
-The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review laptop` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
+The build script generates the real `flake.lock` with Nix and builds the selected system without switching it. Run `just review shangkuei-air` for a read-only inventory, then follow the [reviewed activation procedure](docs/nix-activation-plan.md). The initial module deliberately leaves Nix version/config/daemon management with the installer (`nix.enable = false`). The Mac Studio declaration is an intended profile; verify its actual username, home, OS, access, and host-specific settings before using it there. Do not increase state versions casually after first activation.
 
 ## Configuration ownership
 
