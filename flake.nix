@@ -37,6 +37,16 @@
         laptop = makeHost (import ./hosts/laptop.nix);
         mac-studio = makeHost (import ./hosts/mac-studio.nix);
       };
+      # Standalone Home Manager for non-NixOS Linux (shell spec, slice 3). Apply on a host with
+      # `home-manager switch --flake .#shangkuei@linux-x86_64` (or -aarch64).
+      homeConfigurations = nixpkgs.lib.listToAttrs (map (arch: {
+        name = "shangkuei@linux-${arch}";
+        value = home-manager.lib.homeManagerConfiguration {
+          pkgs = import nixpkgs { system = "${arch}-linux"; };
+          extraSpecialArgs = { host = import ./hosts/linux.nix; };
+          modules = [ ./modules/linux-home.nix ];
+        };
+      }) [ "x86_64" "aarch64" ]);
       devShells = eachSystem (pkgs: {
         default = pkgs.mkShell {
           packages = [ pkgs.python3 pkgs.jq pkgs.ripgrep ];
