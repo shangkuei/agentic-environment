@@ -76,6 +76,10 @@ yubikey-keys:
 mount:
     python3 -B scripts/smb-mount.py
 
+# Compare Orca's preferences with config/orca/<profile>.json and say what to change; `snapshot` saves them instead.
+orca-settings command="check":
+    python3 -B scripts/orca-settings.py {{command}}
+
 # Review agent instruction, settings and hook file differences before a switch.
 agents-review:
     python3 -B scripts/agents-sync.py review
