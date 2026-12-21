@@ -18,7 +18,7 @@ Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`)
 
 [`config/agents/`](config/agents/README.md) holds the global instructions for every agent and lists each machine-wide instruction, settings and hook file. Home Manager links the engineering-skills agents and skills, and its activation writes those files as guarded copies. Run `just agents-review` before a switch to see each difference and decide to write, skip or import it. `just check-agents` reports the state.
 
-Personal settings stay out of this public repository. Activation writes the Git identity (`~/.config/git/identity`), `allowed_signers`, `~/.ssh/config.local` and the ssh-agent key list from the Vaultwarden items `git-identity` and `ssh` when `rbw` is unlocked, or from the ignored `config/local.env` (see `config/local.env.example`). The vault is optional: `config/local.env` alone works. Secrets such as Zed's tokens come only from Vaultwarden, through `{{vault:item/field}}` placeholders in `config/agents`. Run `just local-settings` to refresh without a switch.
+Personal settings stay out of this public repository. Activation writes the Git identity (`~/.config/git/identity`), `allowed_signers`, `~/.ssh/config.local` and the ssh-agent key list from the Vaultwarden items `git-identity` and `ssh` when `rbw` is unlocked, or from the ignored `config/local.env` (see `config/local.env.example`). The vault is optional: `config/local.env` alone works. Secrets such as Zed's tokens come only from Vaultwarden, through `{{vault:item/field}}` placeholders in `config/agents`. Run `just local-settings` to refresh without a switch. `just mount` mounts the SMB shares in `SMB_MOUNTS` with the Vaultwarden login `smb`. The ignored agent files in `config/agents/local/` are backed up per host to Vaultwarden with `just agents-backup <host>` and restored with `just agents-restore <host>`.
 
 ## Nix bootstrap and activation
 
@@ -42,7 +42,7 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - nix-darwin: reviewed system layer and explicitly chosen desktop/system values.
 - Home Manager: user packages, zsh, Git, SSH, Hammerspoon, editors (Neovim, Zed, VS Code formatters), engineering-skills agent and skill links, and the guarded agent instruction, settings and hook files.
 - Homebrew: apps, fonts, `openssh` and `code-cli`; nix-darwin declares them without activation upgrades or cleanup. Orca keeps its own installer because it has no cask.
-- Existing chezmoi/user sources: SMB mounts, a few personal files, and agent credentials until explicit setting-by-setting handover.
+- Existing chezmoi/user sources: a few personal files and agent credentials until explicit setting-by-setting handover.
 
 See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), [verified bootstrap sources](docs/bootstrap-sources.md), and [first-run evidence summary](docs/macos-start-evidence.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
 

@@ -256,8 +256,21 @@ grep -q "username = \"$USER\";" "$HOST_FILE" || {
   warn "hosts/$PROFILE.nix 的使用者名稱不是 $USER；修改該檔或改用其他名稱後重跑。"; exit 1; }
 if [[ ! -d "$LOCAL_AGENTS" ]]; then
   warn "找不到 $LOCAL_AGENTS。"
-  note "Claude、Codex 與 agy 的本機設定與 hooks 不在 Git 裡；從另一台 Mac 複製過來，否則啟用時會略過這些檔案。"
-  pause "複製好或決定略過後按 Enter。"
+  note "Claude、Codex 與 agy 的本機設定與 hooks 不在 Git 裡；每台主機各自備份在 Vaultwarden，否則啟用時會略過這些檔案。"
+  if confirm "從 Vaultwarden 還原 $PROFILE 的備份？（需要 bw 已登入）"; then
+    # bw is not installed before activation; take it from the flake's pinned nixpkgs.
+    BW="$(nix build --inputs-from "$ENV_ROOT" nixpkgs#bitwarden-cli --no-link --print-out-paths)/bin/bw"
+    if "$BW" status | grep -q '"unauthenticated"'; then
+      step "$BW config server <Vaultwarden 網址>"
+      step "$BW login"
+      pause "在另一個終端機登入後按 Enter。"
+    fi
+    export BW_SESSION="${BW_SESSION:-$("$BW" unlock --raw)}"
+    python3 -B "$ENV_ROOT/scripts/agents-local.py" restore "$PROFILE" --bw "$BW" ||
+      SKIPPED+=("agent 本機檔案：just agents-restore $PROFILE")
+  else
+    pause "要從另一台 Mac 複製或略過的話，完成後按 Enter。"
+  fi
 fi
 "$ENV_ROOT/scripts/nix-build.sh" "$PROFILE"
 (cd "$ENV_ROOT" && python3 -B scripts/review-nix-activation.py "$PROFILE") || {
@@ -282,13 +295,15 @@ else
   pause "完成後按 Enter；要略過就直接按 Enter。"
   if "$RBW" unlocked >/dev/null 2>&1; then
     (cd "$ENV_ROOT" && python3 -B scripts/local-settings.py --env "$ENV_ROOT/config/local.env" --rbw "$RBW")
+  elif confirm "不用 Vaultwarden，改為逐項輸入並存到 config/local.env？"; then
+    python3 -B "$ENV_ROOT/scripts/local-settings.py" --ask --env "$ENV_ROOT/config/local.env"
   else
-    SKIPPED+=("個人設定：解鎖 rbw 後執行 just local-settings")
+    SKIPPED+=("個人設定：解鎖 rbw 後執行 just local-settings，或填寫 config/local.env")
   fi
 fi
 
 stage "chezmoi 個人設定"
-say "macOS 上 chezmoi 只剩 ~/.ssh 連結與少數個人檔案；初始化時會詢問這台機器的資料。"
+say "macOS 上 chezmoi 只剩 SMB 掛載與少數個人檔案；初始化時會詢問這台機器的資料。"
 if confirm "現在執行 chezmoi init --apply shangkuei/dotfiles？"; then
   "/etc/profiles/per-user/$USER/bin/chezmoi" init --apply shangkuei/dotfiles
 else

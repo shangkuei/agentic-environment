@@ -24,8 +24,18 @@ VAULT_ITEMS = {
                      "signing_key": "GIT_SIGNING_KEY", "allowed_signers": "GIT_ALLOWED_SIGNERS"},
     "ssh": {"agent_keys": "SSH_AGENT_KEYS", "github_identity": "SSH_GITHUB_IDENTITY"},
 }
-KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()}
+# SMB_MOUNTS is per machine and not secret, so it lives only in local.env (see smb-mount.py).
+KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS"}
 DEFAULT_ALLOWED_SIGNERS = "~/.ssh/allowed_signers"
+# Prompts for --ask, in the order a new user fills them in.
+QUESTIONS = [
+    ("GIT_USER_NAME", "Git name"),
+    ("GIT_USER_EMAIL", "Git email"),
+    ("GIT_SIGNING_KEY", "SSH public key for signing commits (empty: no signing)"),
+    ("SSH_GITHUB_IDENTITY", "SSH private key for github.com (empty: ssh defaults)"),
+    ("SSH_AGENT_KEYS", "Keys to add to the ssh-agent, space-separated"),
+    ("SMB_MOUNTS", "SMB shares to mount, space-separated //host/share=~/dir (password from Vaultwarden item smb)"),
+]
 
 
 def parse_env(text):
@@ -119,6 +129,17 @@ def agent_keys(values):
     return "".join(expand(path) + "\n" for path in values.get("SSH_AGENT_KEYS", "").split())
 
 
+def ask(values, read=input):
+    """Prompt for each value, keeping the current one on an empty answer."""
+    answers = dict(values)
+    for key, label in QUESTIONS:
+        current = values.get(key, "")
+        answer = read(f"{label}{f' [{current}]' if current else ''}: ").strip()
+        if answer:
+            answers[key] = answer
+    return {key: value for key, value in answers.items() if value}
+
+
 def write_file(path, text, mode):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
@@ -166,6 +187,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home())
     parser.add_argument("--git", default="git")
     parser.add_argument("--rbw", help="rbw executable; omit to use local.env only")
+    parser.add_argument("--ask", action="store_true", help="prompt for each value and save it to --env first")
     args = parser.parse_args()
     try:
         values = parse_env(args.env.read_text()) if args.env.is_file() else {}
@@ -173,6 +195,10 @@ def main():
         # A typo must not stop the rest of activation; keep what was written before.
         print(f"Local settings: warning: {args.env}: {error}. Keeping the current files.")
         return
+    if args.ask:
+        values = ask(values)
+        write_file(args.env, to_env(values), 0o600)
+        print(f"Local settings: saved {args.env}.")
     vault = read_vault(args.rbw)
     if vault is None:
         print(f"Local settings: rbw is locked or missing; using {args.env}.")

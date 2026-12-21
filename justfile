@@ -60,6 +60,18 @@ install-planning-cli checkout:
 local-settings:
     python3 -B scripts/local-settings.py --env config/local.env --rbw "$(command -v rbw)"
 
+# Back up config/agents/local/ to this host's Vaultwarden item (needs BW_SESSION from bw unlock).
+agents-backup host:
+    python3 -B scripts/agents-local.py backup {{host}}
+
+# Restore config/agents/local/ from a host's Vaultwarden item; --force replaces changed files.
+agents-restore host *args:
+    python3 -B scripts/agents-local.py restore {{host}} {{args}}
+
+# Mount SMB_MOUNTS from config/local.env with the Vaultwarden login smb (rbw unlocked).
+mount:
+    python3 -B scripts/smb-mount.py
+
 # Review agent instruction, settings and hook file differences before a switch.
 agents-review:
     python3 -B scripts/agents-sync.py review

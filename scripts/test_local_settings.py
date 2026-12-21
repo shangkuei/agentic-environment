@@ -68,6 +68,17 @@ class LocalSettingsTests(unittest.TestCase):
             run(f"GIT_USER_NAME=n\nGIT_USER_EMAIL=me@example.com\nGIT_SIGNING_KEY={home}/sign.pub\n", home)
             self.assertTrue((home / ".ssh/allowed_signers").is_file())
 
+    def test_ask_keeps_current_values_on_empty_answers(self):
+        # Rerunning the wizard must not wipe what the user typed last time.
+        answers = iter(["", "new@example.com", "", "", "", ""])
+        values = local.ask({"GIT_USER_NAME": "Ann", "GIT_USER_EMAIL": "old@example.com"},
+                                    read=lambda _prompt: next(answers))
+        self.assertEqual(values, {"GIT_USER_NAME": "Ann", "GIT_USER_EMAIL": "new@example.com"})
+
+    def test_asked_values_round_trip_through_local_env(self):
+        values = {"GIT_USER_NAME": "Ann O'Neil", "SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"}
+        self.assertEqual(local.parse_env(local.to_env(values)), values)
+
     def test_invalid_env_warns_and_keeps_current_files(self):
         with TemporaryDirectory() as folder:
             home = Path(folder)
