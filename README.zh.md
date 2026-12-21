@@ -1,4 +1,4 @@
-<!-- source-sha256: 6cea9807e92b91d2ad85d56161352368669cb2b6bf7f2d1e41629ff40c6896ed -->
+<!-- source-sha256: 6a8c13aee3828e9d59ccca925022808a62ce8ed93181126cab753d6f4a3a88d9 -->
 
 # 個人 Agent 環境實作
 
@@ -14,13 +14,9 @@ PR 事件會讓 GitHub Actions 對該 PR 的 head 提交執行 **PR tests / Offl
 
 用 `just update` 把 nixpkgs、nix-darwin 與 Home Manager 移到各自發布分支的最新 commit，建置並列出套件變更；commit 後再執行 `just review`。用 `just check-updates` 即時查詢上游版本，`just check-updates --last` 查看上次每週巡檢。這台 Mac 每隔七天會在首次開啟互動式 zsh 時於背景巡檢。可處理的結果有變化時，後續開啟的 shell 會顯示一行提示；Nix 輸入有新版本時會提示執行 `just update`。主要 Homebrew 工具直接查公開目錄，整體 Homebrew 清單使用本機目錄。
 
-## 離線版本預覽
-
-[v1 版本契約](docs/release-contract.md)僅以明示資料預覽候選 profile 與比較版本，不讀取機器狀態，也不變更設定。它不授權啟用或遷移日常檔案。
-
 ## 工具方向
 
-Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity CLI（`agy`），Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。Herdr App／Core、它的 TUI 工作台、Ghostty、Rex 和 Infinitary 已於 2026-12-21 退役；先前的證據保留在 Git 歷史和 context repo。
+Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity CLI（`agy`），Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。Herdr App／Core、它的 TUI 工作台、Ghostty、Rex 和 Infinitary 已於 2026-12-21 退役；先前的紀錄保留在 Git 歷史和 context repo。
 
 ## Agent 設定
 
@@ -29,8 +25,6 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從這個設定檔的 Vaultwarden 項目 `git-identity/<profile>` 與 `ssh/<profile>` 寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。每個 vault 項目只屬於一個設定檔，名稱為 `<item>/<profile>`（例如 `ssh/shangkuei-air`）；設定檔之間不共用項目，但值可以相同。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串，從 `<item>/<profile>` 填入。不需 switch 時可執行 `just local-settings` 重新寫入；`just yubikey-keys` 會從 YubiKey 下載常駐 SSH 金鑰。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb/<profile>` 登入項目掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。Orca 的偏好設定以每個設定檔一份快照存在 `config/orca/`。Orca 沒有設定用的 CLI，所以啟用時只回報差異；`just orca-review` 以 diff 顯示差異，並逐項讓你把 Orca 的值匯入快照，或告訴你在 Orca 的哪裡改成 repo 的值。
 
 ## 初始安裝與啟用 Nix
-
-筆電在初次啟用、PATH 修正及桌面設定啟用後運行 `2bb7097…`。使用者 shell 已完成精準修正。安裝器與歷史交接紀錄只在各自適用的狀態使用。shell 修正提交為 `a434ab6…`，依 2026-11-23 的選擇使用未簽署本機提交，無需 sudo。 [實際 shell 相容性紀錄](docs/shell-path-compatibility.md)
 
 在新主機先安裝 Xcode Command Line Tools（`xcode-select --install`），把本儲存庫 clone 到 `~/dev/shangkuei/agentic-environment`，再於自己的終端機執行 [macOS 初始安裝](scripts/bootstrap-macos.sh)：
 
@@ -44,7 +38,7 @@ scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio
 
 在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh [host]`（預設 `linux`，建置為 `<host>-<arch>`）會在缺少時安裝同一版 Nix，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
 
-建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review shangkuei-air` 執行唯讀盤點，再依[審閱後的啟用流程](docs/nix-activation-plan.md)操作。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
+建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，啟用是後續步驟。先用 `just review shangkuei-air` 執行唯讀盤點，再執行 `just activate shangkuei-air`；它會先重新驗證審閱紀錄，再用 `sudo` 切換。初期模組以 `nix.enable = false` 保留安裝器管理 Nix 版本、配置與 daemon。Mac Studio profile 屬預定配置，使用前須實查帳號、家目錄、作業系統、存取權及專屬差異。首次啟用後調整 state version 須審慎驗證。
 
 ## 設定權責
 
@@ -54,7 +48,7 @@ scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio
 - Homebrew 安裝 App、字型、`openssh` 與 `code-cli`；nix-darwin 宣告它們必須存在，啟用時不升級、不清理。Orca 沒有 cask，維持由它自己的安裝程式管理。
 - chezmoi：自 2026-12-21 起在 macOS 上不再管理任何檔案，仍服務 Linux 與 Windows。agent 憑證留在各自的 app。
 
-詳細資料見[桌面基線與檢查](docs/desktop-baseline.md)、[權責表](docs/configuration-ownership.md)、[已驗證的安裝來源](docs/bootstrap-sources.md)及[首次執行證據](docs/macos-start-evidence.md)。來源與結構決策見[專案背景](../agentic-environment-context/docs/context.zh.md)、[Mac 規格](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md)與[驗收條件](../agentic-environment-context/docs/validation/phase-1.md)。
+詳細資料見[桌面基線與檢查](docs/desktop-baseline.md)、[權責表](docs/configuration-ownership.md)及[已驗證的安裝來源](docs/bootstrap-sources.md)。來源與結構決策見[專案背景](../agentic-environment-context/docs/context.zh.md)、[Mac 規格](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md)與[驗收條件](../agentic-environment-context/docs/validation/phase-1.md)。
 
 規劃工具在獨立 checkout 提供已上線的 Sites/D1 API 及低相依的 Node CLI。安裝使用者層級的指令：
 
