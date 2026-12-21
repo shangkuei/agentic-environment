@@ -32,7 +32,7 @@ Never read, print or commit a secret value. Emails, tokens and key file names th
    To reuse another profile's values, give the owner `bw get item <item>/<old>` → edit name → `bw create item` commands to run themselves. Then `just local-settings` writes the Git identity and SSH files.
 6. **YubiKey.** `just yubikey-keys` downloads resident SSH keys into `~/.ssh`; the owner touches the key.
 7. **Agent local files.** If another host's `config/agents/local/` should be reused: `just agents-restore <old-host>` (`--force` replaces changed files and keeps `*.before-restore`). Back up the new host later with `just agents-backup <name>`.
-8. **Orca (macOS).** Start Orca once. Either copy another profile's snapshot to `config/orca/<name>.json` and settle each difference with `just orca-review`, or take a fresh one with `just orca-snapshot`. Commit it.
+8. **Orca (macOS).** Start Orca once. Either copy another profile's snapshot to `config/orca/<name>.json` and settle each difference with `just orca-review`, or take a fresh one with `just orca-snapshot`. Commit it. A task-workspace project such as Agentic-Workflow sets `scripts.setup: orca-workspace-setup` in its `orca.yaml`; approve it once in Orca.
 9. **New shells.** Restart Orca and open new terminals so `AGENTIC_ENVIRONMENT_PROFILE=<name>` is set; until then pass the profile explicitly.
 
 ## Checks
