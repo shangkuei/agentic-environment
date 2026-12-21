@@ -11,9 +11,15 @@ let
     done
   '';
   # rbw asks for the master password through the program named by its `pinentry` setting, which
-  # defaults to `pinentry`. Provide that name as the macOS dialog so rbw unlock works from any
-  # terminal or agent without editing rbw's config, which holds the account email.
+  # defaults to `pinentry`; providing that name leaves rbw's config, which holds the account email,
+  # alone. rbw passes --ttyname when run from a terminal: ask there (curses). Without a terminal,
+  # as when an agent runs rbw, fall back to the macOS dialog.
   pinentry = pkgs.writeShellScriptBin "pinentry" ''
+    for arg in "$@"; do
+      case "$arg" in
+        --ttyname|--ttyname=*|-T) exec ${pkgs.pinentry-curses}/bin/pinentry-curses "$@" ;;
+      esac
+    done
     exec ${pkgs.pinentry_mac}/bin/pinentry-mac "$@"
   '';
 in
