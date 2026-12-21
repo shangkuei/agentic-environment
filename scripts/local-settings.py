@@ -21,7 +21,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import vault_items  # noqa: E402  (shared item plus <item>/<profile> override)
+import vault_items  # noqa: E402  (one <item>/<profile> per profile)
 
 VAULT_ITEMS = {
     "git-identity": {"username": "GIT_USER_EMAIL", "name": "GIT_USER_NAME",
@@ -73,7 +73,7 @@ def from_vault(item, fields):
 
 
 def read_vault(rbw, profile=None):
-    """Values from every vault item found (with profile overrides), or None when rbw is locked or missing."""
+    """Values from this profile's items (<item>/<profile>), or None when rbw is locked or missing."""
     if not vault_items.unlocked(rbw):
         return None
     values = {}
@@ -190,7 +190,7 @@ def main():
     parser.add_argument("--git", default="git")
     parser.add_argument("--rbw", help="rbw executable; omit to use local.env only")
     parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"),
-                        help="hosts/<profile>.nix; its <item>/<profile> vault items override the shared ones")
+                        help="hosts/<profile>.nix; vault items are read as <item>/<profile>")
     parser.add_argument("--ask", action="store_true", help="prompt for each value and save it to --env first")
     args = parser.parse_args()
     try:
@@ -204,7 +204,10 @@ def main():
         write_file(args.env, to_env(values), 0o600)
         print(f"Local settings: saved {args.env}.")
     vault = read_vault(args.rbw, args.profile)
-    if vault is None:
+    if not args.profile:
+        print(f"Local settings: no profile (AGENTIC_ENVIRONMENT_PROFILE); using {args.env} only.")
+        vault = None
+    elif vault is None:
         print(f"Local settings: rbw is locked or missing; using {args.env}.")
     elif vault:
         values = {**values, **vault}

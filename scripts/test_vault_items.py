@@ -36,29 +36,24 @@ class VaultItemsTests(unittest.TestCase):
         Path(str(path) + ".json").write_text(json.dumps(items))
         return str(path)
 
-    def test_profile_item_overrides_shared_fields_one_by_one(self):
-        # Each Mac has its own key paths but shares the rest of the item.
-        rbw = self.rbw({"ssh": entry(agent_keys="~/.ssh/a", github_identity="~/.ssh/gh"),
-                        "ssh/air": entry(agent_keys="~/.ssh/air")})
-        self.assertEqual(vault_items.read(rbw, "ssh", "air"),
-                         {"agent_keys": "~/.ssh/air", "github_identity": "~/.ssh/gh"})
+    def test_each_profile_reads_only_its_own_item(self):
+        # Profiles never share an item, even when the values match.
+        rbw = self.rbw({"ssh": entry(agent_keys="~/.ssh/shared"), "ssh/air": entry(agent_keys="~/.ssh/air"),
+                        "ssh/studio": entry(agent_keys="~/.ssh/studio")})
+        self.assertEqual(vault_items.read(rbw, "ssh", "air"), {"agent_keys": "~/.ssh/air"})
+        self.assertEqual(vault_items.read(rbw, "ssh", "studio"), {"agent_keys": "~/.ssh/studio"})
 
-    def test_other_profiles_see_only_the_shared_item(self):
-        rbw = self.rbw({"ssh": entry(agent_keys="~/.ssh/a"), "ssh/air": entry(agent_keys="~/.ssh/air")})
-        self.assertEqual(vault_items.read(rbw, "ssh", "studio"), {"agent_keys": "~/.ssh/a"})
+    def test_an_unscoped_item_is_not_a_fallback(self):
+        rbw = self.rbw({"zed": entry(github_token="t")})
+        self.assertIsNone(vault_items.read(rbw, "zed", "air"))
+        self.assertIsNone(vault_items.read(rbw, "zed", None))
 
-    def test_a_profile_item_alone_is_enough(self):
-        rbw = self.rbw({"smb/air": entry("ann", "secret")})
+    def test_login_and_custom_fields_are_read_by_name(self):
+        rbw = self.rbw({"smb/air": entry("ann", "secret", note="")})
         self.assertEqual(vault_items.read(rbw, "smb", "air"), {"username": "ann", "password": "secret"})
 
-    def test_empty_override_fields_do_not_blank_shared_values(self):
-        rbw = self.rbw({"git-identity": entry("me@example.com", name="Ann"),
-                        "git-identity/air": entry(None, name="")})
-        self.assertEqual(vault_items.read(rbw, "git-identity", "air"), {"username": "me@example.com", "name": "Ann"})
-
-    def test_missing_items_and_a_locked_vault_read_as_none(self):
-        self.assertIsNone(vault_items.read(self.rbw({}), "zed", "air"))
-        self.assertIsNone(vault_items.read(self.rbw({"_unlocked": False, "zed": entry(token="t")}), "zed", "air"))
+    def test_a_locked_vault_reads_as_none(self):
+        self.assertIsNone(vault_items.read(self.rbw({"_unlocked": False, "zed/air": entry(token="t")}), "zed", "air"))
 
 
 if __name__ == "__main__":

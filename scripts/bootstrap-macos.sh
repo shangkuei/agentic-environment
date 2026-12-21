@@ -283,10 +283,9 @@ python3 -B "$ENV_ROOT/scripts/activate.py" "$PROFILE"
 
 stage "個人設定（Git 身分、SSH）"
 if confirm "要從 YubiKey 匯出常駐 SSH 金鑰（ssh-keygen -K）到 ~/.ssh 嗎？"; then
-  mkdir -p -m 700 "$HOME/.ssh"
-  (cd "$HOME/.ssh" && /opt/homebrew/bin/ssh-keygen -K) || SKIPPED+=("YubiKey 金鑰：插上後在 ~/.ssh 執行 ssh-keygen -K")
+  "$ENV_ROOT/scripts/yubikey-keys.sh" || SKIPPED+=("YubiKey 金鑰：插上後執行 just yubikey-keys")
 fi
-say "啟用時會從 Vaultwarden 的 git-identity、ssh 項目（rbw 已解鎖時）或 config/local.env 寫入 Git 身分與 SSH 設定。"
+say "啟用時會從 Vaultwarden 的 git-identity/$PROFILE、ssh/$PROFILE 項目（rbw 已解鎖時）或 config/local.env 寫入 Git 身分與 SSH 設定。"
 if [[ -s "$HOME/.config/git/identity" ]]; then
   note "已寫入 ~/.config/git/identity。"
 else

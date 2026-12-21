@@ -26,7 +26,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import vault_items  # noqa: E402  (shared item plus <item>/<profile> override)
+import vault_items  # noqa: E402  (one <item>/<profile> per profile)
 import tempfile
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config" / "agents"
@@ -43,7 +43,7 @@ PLACEHOLDER = re.compile(rb"\{\{vault:([A-Za-z0-9_-]+)/([A-Za-z0-9_-]+)\}\}")
 
 
 class Vault:
-    """Item fields through rbw, once per item, with <item>/<profile> overrides; None when locked or missing."""
+    """Fields of <item>/<profile> through rbw, once per item; None when locked or missing."""
 
     def __init__(self, rbw, profile=None):
         self.rbw, self.profile, self.items = rbw, profile, {}
@@ -283,7 +283,7 @@ def main(argv=None):
     parser.add_argument("--local", type=Path, help="folder for local/ parts (default: <config>/local)")
     parser.add_argument("--rbw", default=shutil.which("rbw"), help="rbw executable for {{vault:...}} parts")
     parser.add_argument("--profile", default=os.environ.get("AGENTIC_ENVIRONMENT_PROFILE"),
-                        help="hosts/<profile>.nix; its <item>/<profile> vault items override the shared ones")
+                        help="hosts/<profile>.nix; vault items are read as <item>/<profile>")
     args = parser.parse_args(argv)
     vault = Vault(args.rbw, args.profile)
     targets, state = load_targets(args.config, args.local or args.config / "local", vault), load_state()

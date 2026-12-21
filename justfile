@@ -68,6 +68,10 @@ agents-backup host:
 agents-restore host *args:
     python3 -B scripts/agents-local.py restore {{host}} {{args}}
 
+# Download resident SSH keys from a plugged-in YubiKey into ~/.ssh (ssh-keygen -K).
+yubikey-keys:
+    scripts/yubikey-keys.sh
+
 # Mount SMB_MOUNTS from config/local.env with the Vaultwarden login smb (rbw unlocked).
 mount:
     python3 -B scripts/smb-mount.py

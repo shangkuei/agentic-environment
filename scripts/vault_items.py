@@ -1,8 +1,8 @@
-"""Vaultwarden items through rbw: a shared item plus an optional per-profile override.
+"""Vaultwarden items through rbw, one per hosts/<profile>.nix: `<item>/<profile>`.
 
-`<item>` holds values every profile uses; `<item>/<profile>` (for example `ssh/shangkuei-air`)
-overrides them field by field for one hosts/<profile>.nix. Fields are the login username and
-password plus custom fields, by name.
+Profiles never share an item: `git-identity/shangkuei-air` and `git-identity/mac-studio` are
+separate, even when their values are the same. Fields are the login username and password plus
+custom fields, by name.
 """
 import json
 import subprocess
@@ -25,12 +25,8 @@ def _get(rbw, name):
     return fields(json.loads(result.stdout)) if result.returncode == 0 else None
 
 
-def read(rbw, item, profile=None):
-    """Merged fields of `item` and `item/<profile>`; None when locked or neither exists."""
-    if not unlocked(rbw):
+def read(rbw, item, profile):
+    """Fields of `item/<profile>`; None when locked, without a profile, or when the item is missing."""
+    if not profile or not unlocked(rbw):
         return None
-    shared = _get(rbw, item)
-    override = _get(rbw, f"{item}/{profile}") if profile else None
-    if shared is None and override is None:
-        return None
-    return {**(shared or {}), **(override or {})}
+    return _get(rbw, f"{item}/{profile}")

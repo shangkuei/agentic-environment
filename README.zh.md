@@ -1,4 +1,4 @@
-<!-- source-sha256: b582a38cfb4c14ed694de034223cf44c26003213c144e525852d648465206480 -->
+<!-- source-sha256: 0dcc85cb8109b23bcd4fdd9f42ac4de69b9eba33e332de75f7511813720a35c9 -->
 
 # 個人 Agent 環境實作
 
@@ -20,7 +20,7 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 
 [`config/agents/`](config/agents/README.md) 保存所有 agent 共用的全域指示，並列出全機的指示、設定和 hook 檔案。Home Manager 連結 engineering-skills 的 agent 和 skill，並在啟用時以受保護的複本寫入這些檔案。switch 前執行 `just agents-review`，逐一查看差異並決定寫入、跳過或收回；`just check-agents` 回報目前狀態。
 
-個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從 Vaultwarden 的 `git-identity` 與 `ssh` 項目寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。每個項目由所有設定檔共用；名為 `<item>/<profile>` 的項目（例如 `ssh/shangkuei-air`）只對該設定檔逐欄覆寫。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串填入。不需 switch 時可執行 `just local-settings` 重新寫入。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb` 登入項目掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。
+個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從這個設定檔的 Vaultwarden 項目 `git-identity/<profile>` 與 `ssh/<profile>` 寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。每個 vault 項目只屬於一個設定檔，名稱為 `<item>/<profile>`（例如 `ssh/shangkuei-air`）；設定檔之間不共用項目，但值可以相同。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串，從 `<item>/<profile>` 填入。不需 switch 時可執行 `just local-settings` 重新寫入；`just yubikey-keys` 會從 YubiKey 下載常駐 SSH 金鑰。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb/<profile>` 登入項目掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。
 
 ## 初始安裝與啟用 Nix
 

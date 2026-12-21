@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mount the SMB shares listed in config/local.env (SMB_MOUNTS) with the Vaultwarden login `smb`.
+"""Mount the SMB shares listed in config/local.env (SMB_MOUNTS) with the Vaultwarden login `smb/<profile>`.
 
 SMB_MOUNTS holds `//host/share=~/dir` entries separated by spaces. Already mounted directories
 and unreachable servers are skipped. macOS only. Activation runs it with --activation, where
@@ -54,9 +54,9 @@ def reachable(share, timeout=3):
 def credentials(rbw, profile):
     fields = local_settings.vault_items.read(rbw, "smb", profile)
     if fields is None:
-        sys.exit("No Vaultwarden login `smb`, or rbw is locked. Run: rbw unlock")
+        sys.exit(f"No Vaultwarden login `smb/{profile}`, or rbw is locked. Run: rbw unlock")
     if not (fields.get("username") and fields.get("password")):
-        sys.exit(f"The Vaultwarden items `smb`{f' and `smb/{profile}`' if profile else ''} need a username and a password.")
+        sys.exit(f"The Vaultwarden login `smb/{profile}` needs a username and a password.")
     return fields["username"], fields["password"]
 
 
