@@ -37,11 +37,14 @@ class LocalSettingsTests(unittest.TestCase):
         ssh = {"data": {}, "fields": [{"name": "agent_keys", "value": "~/.ssh/a ~/.ssh/b"}]}
         self.assertEqual(local.from_vault("ssh", local.vault_items.fields(ssh)), {"SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"})
 
-    def test_signing_is_enabled_only_with_a_key(self):
+    def test_signing_key_is_configured_but_commits_are_unsigned_by_default(self):
+        # A YubiKey-resident key would make every commit need the key; a repo opts in
+        # with `git config commit.gpgsign true`, using the key configured here.
         base = {"GIT_USER_NAME": "a", "GIT_USER_EMAIL": "b"}
-        self.assertNotIn("commit.gpgSign", dict(local.git_identity(base)))
+        self.assertNotIn("user.signingKey", dict(local.git_identity(base)))
         signed = dict(local.git_identity({**base, "GIT_SIGNING_KEY": "~/.ssh/key.pub"}))
-        self.assertEqual(signed["commit.gpgSign"], "true")
+        self.assertEqual(signed["gpg.format"], "ssh")
+        self.assertEqual(signed["commit.gpgSign"], "false")
         self.assertFalse(signed["user.signingKey"].startswith("~"))  # git does not expand it
 
     def test_writes_every_output_from_local_env(self):

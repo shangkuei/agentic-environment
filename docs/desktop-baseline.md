@@ -34,4 +34,4 @@ The owner activated the exact clean desktop revision `2bb7097d0c29ef83c715a178d6
 
 ## Commit signing
 
-On 2026-11-23 the owner chose unsigned local commits for this setup. Use per-commit `--no-gpg-sign`; global Git configuration remains unchanged.
+Commits are unsigned by default (`commit.gpgSign false` in `~/.config/git/identity`). The signing key, SSH format and `allowed_signers` are still configured, so a repository that requires signatures opts in with `git config commit.gpgsign true`, and its commits then need the YubiKey.
