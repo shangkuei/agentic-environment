@@ -27,7 +27,7 @@ Personal settings stay out of this public repository. Activation writes the Git 
 On a fresh host, install the Xcode Command Line Tools (`xcode-select --install`), clone this repository to `~/dev/shangkuei/agentic-environment`, and run the [macOS bootstrap](scripts/bootstrap-macos.sh) in your own terminal:
 
 ```sh
-scripts/bootstrap-macos.sh shangkuei-air   # this MacBook Air; or mac-studio, or a new host name
+scripts/bootstrap-macos.sh shangkuei-air   # this MacBook Air; or shangkuei-studio (Mac Studio), or a new host name
 ```
 
 It skips finished steps and walks through: Command Line Tools; Homebrew from its pinned, checksum-verified `Homebrew.pkg`; Nix from the pinned NixOS/nix-installer 2.35.4 (user-profile modification disabled); `just build` and `just review`; activation with your own `sudo`; then personal settings (YubiKey keys, Git identity, SSH). chezmoi is no longer used on macOS. When the ignored `config/agents/local/` is missing it offers to restore this profile's backup from Vaultwarden; otherwise activation skips those files. No password is captured by this repository or an agent.

@@ -29,7 +29,7 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 在新主機先安裝 Xcode Command Line Tools（`xcode-select --install`），把本儲存庫 clone 到 `~/dev/shangkuei/agentic-environment`，再於自己的終端機執行 [macOS 初始安裝](scripts/bootstrap-macos.sh)：
 
 ```sh
-scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio，或新的主機名稱
+scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 shangkuei-studio（Mac Studio），或新的主機名稱
 ```
 
 它會略過已完成的步驟，依序處理：Command Line Tools；以固定版本、核對雜湊的 `Homebrew.pkg` 安裝 Homebrew；以固定的 NixOS/nix-installer 2.35.4 安裝 Nix（停用修改使用者 profile）；`just build` 與 `just review`；由你自己的 `sudo` 啟用；最後寫入個人設定（YubiKey 金鑰、Git 身分、SSH）。macOS 不再使用 chezmoi。若缺少被 Git 忽略的 `config/agents/local/`，它會提議從 Vaultwarden 還原這個設定檔的備份；否則啟用時會略過那些檔案。本儲存庫與 agent 都不會取得密碼。

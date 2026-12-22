@@ -37,6 +37,21 @@ class LocalSettingsTests(unittest.TestCase):
         ssh = {"data": {}, "fields": [{"name": "agent_keys", "value": "~/.ssh/a ~/.ssh/b"}]}
         self.assertEqual(local.from_vault("ssh", local.vault_items.fields(ssh)), {"SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"})
 
+    def test_extra_ssh_hosts_come_from_the_ssh_item_and_survive_local_env(self):
+        # Per-machine hosts (lab boxes, CTF ranges) are personal: they live in ssh/<profile>,
+        # and local.env must keep the multi-line text so a locked vault does not drop them.
+        hosts = "Host rpi4b-*\n  User pi\n  ForwardAgent yes\n"
+        ssh = {"data": {}, "fields": [{"name": "hosts", "value": hosts}]}
+        self.assertEqual(local.from_vault("ssh", local.vault_items.fields(ssh)), {"SSH_HOSTS": hosts})
+        values = {"SSH_HOSTS": hosts, "GIT_USER_NAME": "a"}
+        self.assertEqual(local.parse_env(local.to_env(values)), values)
+        self.assertEqual(len(local.to_env(values).splitlines()), 3)  # header + one line per key
+
+    def test_extra_ssh_hosts_follow_the_github_block(self):
+        text = local.ssh_config({"SSH_GITHUB_IDENTITY": "/k", "SSH_HOSTS": "Host lab\n  User me"})
+        self.assertEqual(text, "Host github.com\n  IdentityFile /k\n\nHost lab\n  User me\n")
+        self.assertEqual(local.ssh_config({"SSH_HOSTS": "Host lab\n"}), "Host lab\n")
+
     def test_signing_key_is_configured_but_commits_are_unsigned_by_default(self):
         # A YubiKey-resident key would make every commit need the key; a repo opts in
         # with `git config commit.gpgsign true`, using the key configured here.
