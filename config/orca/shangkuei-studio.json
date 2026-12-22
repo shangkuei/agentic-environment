@@ -1,5 +1,9 @@
 {
   "agentBrowserUseEnabled": true,
+  "agentCliAutoUpdateDefault": {
+    "installedVersion": "1.4.319",
+    "startsAt": 1798038197751
+  },
   "agentCliUpdateMode": "auto",
   "agentCmdOverrides": {},
   "agentDefaultArgs": {
@@ -164,6 +168,7 @@
   "experimentalPet": false,
   "experimentalSharedCodexServers": true,
   "experimentalSlackQuestionCards": true,
+  "experimentalThreadsView": false,
   "experimentalWorktreeCardV2": true,
   "experimentalWslHosts": true,
   "floatingTerminalEnabled": false,
@@ -271,6 +276,7 @@
   "showSkillsButton": true,
   "showTasksButton": true,
   "showTitlebarAppName": true,
+  "skillsPageAvailable": false,
   "skipClaudeRateLimitResetConfirm": false,
   "skipCloseTerminalWithRunningProcessConfirm": false,
   "skipCodexRateLimitResetConfirm": false,
@@ -339,20 +345,14 @@
   "sourceControlViewMode": "list",
   "tabAutoGenerateTitle": true,
   "telemetry": {
-    "chatMessageSentDays": {
-      "desktop": 20808,
-      "mobile": 20808
-    },
     "existedBeforeTelemetryRelease": false,
-    "installId": "0ae698b6-43db-4f77-8726-c4ee226c12d8",
-    "onboardingAgentSurfaceCohort": "treatment",
+    "installId": "19960915-cfb6-4167-89a3-e3aa92b84fbb",
+    "onboardingAgentSurfaceCohort": "control",
     "optedIn": true,
     "protectedMilestones": {
-      "firstAgentInteractionDay": 20806,
-      "installCohort": "fresh",
-      "meaningfulActivityDay": 20808
+      "installCohort": "fresh"
     },
-    "sharingResumedDay": "2026-12-19",
+    "sharingResumedDay": "2026-12-22",
     "sharingWasOff": false
   },
   "terminalActivePaneOpacity": 1,
@@ -393,6 +393,35 @@
   "terminalPaddingX": 4,
   "terminalPaddingY": 4,
   "terminalPaneOpacityTransitionMs": 140,
+  "terminalPluginPalettes": [
+    {
+      "colors": {
+        "background": "#24273a",
+        "black": "#494d64",
+        "blue": "#8aadf4",
+        "brightBlack": "#5b6078",
+        "brightBlue": "#78a1f6",
+        "brightCyan": "#63cbc0",
+        "brightGreen": "#8ccf7f",
+        "brightMagenta": "#f2a9dd",
+        "brightRed": "#ec7486",
+        "brightWhite": "#b8c0e0",
+        "brightYellow": "#e1c682",
+        "cursor": "#f4dbd6",
+        "cursorAccent": "#181926",
+        "cyan": "#8bd5ca",
+        "foreground": "#cad3f5",
+        "green": "#a6da95",
+        "magenta": "#f5bde6",
+        "red": "#ed8796",
+        "selectionBackground": "#5b6078",
+        "selectionForeground": "#cad3f5",
+        "white": "#a5adcb",
+        "yellow": "#eed49f"
+      },
+      "id": "plugin:stablyai.orca-catppuccin-theme/catppuccin-macchiato"
+    }
+  ],
   "terminalQuickCommands": [],
   "terminalRemotePredictiveEcho": "auto",
   "terminalRemotePredictiveEchoStyle": "dim",
