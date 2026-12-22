@@ -291,7 +291,9 @@ if [[ -s "$HOME/.config/git/identity" ]]; then
 else
   RBW="/etc/profiles/per-user/$USER/bin/rbw"
   say "尚未寫入。設定並解鎖 rbw 後再試一次："
-  step "rbw config set base_url <Vaultwarden 網址>；rbw config set email <帳號>；rbw unlock"
+  step "rbw config set base_url <Vaultwarden 網址>"
+  step "rbw config set email <帳號>"
+  step "rbw unlock"
   pause "完成後按 Enter；要略過就直接按 Enter。"
   if "$RBW" unlocked >/dev/null 2>&1; then
     (cd "$ENV_ROOT" && python3 -B scripts/local-settings.py --env "$ENV_ROOT/config/local.env" --rbw "$RBW")
