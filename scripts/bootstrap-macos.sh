@@ -207,7 +207,7 @@ PROFILE=${1:-${AGENTIC_ENVIRONMENT_PROFILE:-}}
 HOST_FILE="$ENV_ROOT/hosts/$PROFILE.nix"
 NIX_DAEMON_PROFILE=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 LOCAL_AGENTS="$ENV_ROOT/config/agents/local"
-banner "macOS 環境初始安裝（$PROFILE）"
+banner "macOS 環境初始安裝（${PROFILE}）"
 
 stage "確認範圍"
 say "依序安裝 Xcode Command Line Tools、Homebrew 與 Nix，建置並審查 $PROFILE 設定，"
@@ -249,14 +249,14 @@ nix --version
 
 stage "建置與審查"
 if [[ ! -f "$HOST_FILE" ]]; then
-  confirm "用目前的使用者（$USER）、家目錄與架構建立 hosts/$PROFILE.nix？" || { note "已停止。"; exit 1; }
+  confirm "用目前的使用者（${USER}）、家目錄與架構建立 hosts/$PROFILE.nix？" || { note "已停止。"; exit 1; }
   python3 -B "$ENV_ROOT/scripts/new-host.py" "$PROFILE" && git -C "$ENV_ROOT" add "hosts/$PROFILE.nix"
   note "記得在你的 fork 提交 hosts/$PROFILE.nix。"
 fi
 grep -q "username = \"$USER\";" "$HOST_FILE" || {
-  warn "hosts/$PROFILE.nix 的使用者名稱不是 $USER；修改該檔或改用其他名稱後重跑。"; exit 1; }
+  warn "hosts/$PROFILE.nix 的使用者名稱不是 ${USER}；修改該檔或改用其他名稱後重跑。"; exit 1; }
 if [[ ! -d "$LOCAL_AGENTS" ]]; then
-  warn "找不到 $LOCAL_AGENTS。"
+  warn "找不到 ${LOCAL_AGENTS}。"
   note "Claude、Codex 與 agy 的本機設定與 hooks 不在 Git 裡；每台主機各自備份在 Vaultwarden，否則啟用時會略過這些檔案。"
   if confirm "從 Vaultwarden 還原 $PROFILE 的備份？（需要 bw 已登入）"; then
     # bw is not installed before activation; take it from the flake's pinned nixpkgs.
@@ -285,13 +285,15 @@ stage "個人設定（Git 身分、SSH）"
 if confirm "要從 YubiKey 匯出常駐 SSH 金鑰（ssh-keygen -K）到 ~/.ssh 嗎？"; then
   "$ENV_ROOT/scripts/yubikey-keys.sh" || SKIPPED+=("YubiKey 金鑰：插上後執行 just yubikey-keys")
 fi
-say "啟用時會從 Vaultwarden 的 git-identity/$PROFILE、ssh/$PROFILE 項目（rbw 已解鎖時）或 config/local.env 寫入 Git 身分與 SSH 設定。"
+say "啟用時會從 Vaultwarden 的 git-identity/${PROFILE}、ssh/$PROFILE 項目（rbw 已解鎖時）或 config/local.env 寫入 Git 身分與 SSH 設定。"
 if [[ -s "$HOME/.config/git/identity" ]]; then
   note "已寫入 ~/.config/git/identity。"
 else
   RBW="/etc/profiles/per-user/$USER/bin/rbw"
   say "尚未寫入。設定並解鎖 rbw 後再試一次："
-  step "rbw config set base_url <Vaultwarden 網址>；rbw config set email <帳號>；rbw unlock"
+  step "rbw config set base_url <Vaultwarden 網址>"
+  step "rbw config set email <帳號>"
+  step "rbw unlock"
   pause "完成後按 Enter；要略過就直接按 Enter。"
   if "$RBW" unlocked >/dev/null 2>&1; then
     (cd "$ENV_ROOT" && python3 -B scripts/local-settings.py --env "$ENV_ROOT/config/local.env" --rbw "$RBW")

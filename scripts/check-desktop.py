@@ -25,11 +25,15 @@ if not args.profile or not (ROOT / "hosts" / f"{args.profile}.nix").is_file():
     parser.error(f"name a profile from hosts/ (got {args.profile!r}; AGENTIC_ENVIRONMENT_PROFILE is set after the first activation)")
 def kind(value):
     return 'boolean' if isinstance(value, bool) else 'integer' if isinstance(value, int) else 'float' if isinstance(value, float) else 'string' if isinstance(value, str) else 'unsupported'
+# `defaults read` wording for a key that was never stored; it changed across macOS releases.
+UNSET_MESSAGES = ('does not exist', 'Could not find key')
+def read_state(returncode, stderr):
+    return 'STORED' if returncode == 0 else 'UNSET' if any(m in stderr for m in UNSET_MESSAGES) else 'UNAVAILABLE'
 def read(domain, key):
     target = '-g' if domain == 'NSGlobalDomain' else domain
     value = subprocess.run(['/usr/bin/defaults', 'read', target, key], capture_output=True, text=True)
     type_result = subprocess.run(['/usr/bin/defaults', 'read-type', target, key], capture_output=True, text=True)
-    item = {'domain': domain, 'key': key, 'state': 'STORED' if value.returncode == 0 else 'UNSET' if 'does not exist' in value.stderr else 'UNAVAILABLE'}
+    item = {'domain': domain, 'key': key, 'state': read_state(value.returncode, value.stderr)}
     if value.returncode:
         return item
     raw = value.stdout.strip()

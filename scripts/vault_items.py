@@ -1,6 +1,6 @@
 """Vaultwarden items through rbw, one per hosts/<profile>.nix: `<item>/<profile>`.
 
-Profiles never share an item: `git-identity/shangkuei-air` and `git-identity/mac-studio` are
+Profiles never share an item: `git-identity/shangkuei-air` and `git-identity/shangkuei-studio` are
 separate, even when their values are the same. Fields are the login username and password plus
 custom fields, by name.
 """

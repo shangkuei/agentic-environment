@@ -71,10 +71,10 @@ class AgentsLocalTests(unittest.TestCase):
         (self.local / "claude-settings.json").write_text("shangkuei-air")
         self.run_script("backup", "shangkuei-air")
         (self.local / "claude-settings.json").write_text("studio")
-        self.run_script("backup", "mac-studio")
+        self.run_script("backup", "shangkuei-studio")
         names = {item["name"]: item["attachments"][0]["data"] for item in self.items()}
         self.assertEqual(names, {"agentic-environment/agents-local/shangkuei-air": "shangkuei-air",
-                                 "agentic-environment/agents-local/mac-studio": "studio"})
+                                 "agentic-environment/agents-local/shangkuei-studio": "studio"})
 
     def test_backup_again_replaces_the_attachment(self):
         (self.local / "codex-hooks.json").write_text("v1")

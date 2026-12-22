@@ -9,7 +9,8 @@ the files already written stay as they are, and activation continues.
   Vault item    Fields                                         local.env keys
   git-identity  username (email), name, signing_key,           GIT_USER_EMAIL, GIT_USER_NAME,
                 allowed_signers                                GIT_SIGNING_KEY, GIT_ALLOWED_SIGNERS
-  ssh           agent_keys, github_identity                    SSH_AGENT_KEYS, SSH_GITHUB_IDENTITY
+  ssh           agent_keys, github_identity, hosts             SSH_AGENT_KEYS, SSH_GITHUB_IDENTITY,
+                (extra ssh_config Host blocks)                 SSH_HOSTS
 """
 import argparse
 import json
@@ -27,11 +28,13 @@ import vault_items  # noqa: E402  (one <item>/<profile> per profile)
 VAULT_ITEMS = {
     "git-identity": {"username": "GIT_USER_EMAIL", "name": "GIT_USER_NAME",
                      "signing_key": "GIT_SIGNING_KEY", "allowed_signers": "GIT_ALLOWED_SIGNERS"},
-    "ssh": {"agent_keys": "SSH_AGENT_KEYS", "github_identity": "SSH_GITHUB_IDENTITY"},
+    "ssh": {"agent_keys": "SSH_AGENT_KEYS", "github_identity": "SSH_GITHUB_IDENTITY", "hosts": "SSH_HOSTS"},
 }
 # SMB_MOUNTS is per machine and not secret, so it lives only in local.env (see smb-mount.py).
 # AGENT_PREFERENCES selects optional agent instructions (see agents-sync.py); it writes nothing here.
 KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS", "AGENT_PREFERENCES"}
+# Values that may span lines; local.env stores them on one line with newlines written as \n.
+MULTILINE_KEYS = {"SSH_HOSTS"}
 DEFAULT_ALLOWED_SIGNERS = "~/.ssh/allowed_signers"
 # Names offered for AGENT_PREFERENCES; --ask runs from a checkout, where this folder exists.
 PREFERENCES = Path(__file__).resolve().parents[1] / "config/agents/preferences"
@@ -62,15 +65,17 @@ def parse_env(text):
         words = shlex.split(raw, comments=True)
         if len(words) > 1:
             raise ValueError(f"line {number}: quote values that contain spaces")
-        values[key] = words[0] if words else ""
+        value = words[0] if words else ""
+        values[key] = value.replace("\\n", "\n") if key in MULTILINE_KEYS else value
     return values
 
 
 def to_env(values):
     """Serialize values in the quoting the bootstrap wizard writes."""
     quote = lambda value: "'" + value.replace("'", "'\\''") + "'"
+    one_line = lambda key: values[key].replace("\n", "\\n") if key in MULTILINE_KEYS else values[key]
     header = "# Personal settings; refreshed from Vaultwarden at activation while rbw is unlocked."
-    return "\n".join([header] + [f"{key}={quote(values[key])}" for key in sorted(values)]) + "\n"
+    return "\n".join([header] + [f"{key}={quote(one_line(key))}" for key in sorted(values)]) + "\n"
 
 
 def from_vault(item, fields):
@@ -129,9 +134,14 @@ def allowed_signers(values):
 
 
 def ssh_config(values):
-    """Personal SSH host settings, included by the shared ~/.ssh/config."""
+    """Personal SSH host settings, included by the shared ~/.ssh/config: the github.com key, then
+    this machine's extra Host blocks."""
     identity = values.get("SSH_GITHUB_IDENTITY")
-    return f"Host github.com\n  IdentityFile {expand(identity)}\n" if identity else ""
+    blocks = [f"Host github.com\n  IdentityFile {expand(identity)}\n"] if identity else []
+    hosts = values.get("SSH_HOSTS", "").strip()
+    if hosts:
+        blocks.append(hosts + "\n")
+    return "\n".join(blocks)
 
 
 def agent_keys(values):
