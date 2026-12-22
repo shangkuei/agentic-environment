@@ -19,7 +19,7 @@ jobs:
           docker build --tag "$CI_TEST_IMAGE" - <<'EOF'
           FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
           ADD --checksum=sha256:4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz /tmp/just.tar.gz
-          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git python3 \
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git python3 zsh \
               && tar -xOzf /tmp/just.tar.gz just > /usr/local/bin/just \
               && chmod 0755 /usr/local/bin/just && rm -rf /tmp/just.tar.gz /var/lib/apt/lists/*
           COPY <<'PY' /usr/local/libexec/ci-sandbox.test.py
