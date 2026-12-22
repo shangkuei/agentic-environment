@@ -93,7 +93,7 @@ activate = (closure / "activate").read_text()
 # formula or cask but must not update, upgrade or clean packages. Keep in step with modules/darwin.nix.
 SELECTED_TAPS = ["stablyai/orca"]
 SELECTED_BREWS = ["code-cli", "openssh"]
-SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code", "codex", "rex-app", "stablyai/orca/orca",
+SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code@latest", "codex", "rex-app", "stablyai/orca/orca",
                   "hammerspoon", "visual-studio-code", "zed",
                   "bitwarden", "discord", "google-chrome", "notion", "docker-desktop",
                   "font-fira-code-nerd-font", "font-jetbrains-mono-nerd-font", "font-meslo-lg-nerd-font",
