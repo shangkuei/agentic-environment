@@ -2,7 +2,7 @@
 """Review and apply the machine-wide agent files listed in config/agents/targets.json.
 
 Each target's source is its parts joined in order. Targets are copied, not linked, because
-Orca, Zed and the agents themselves rewrite them. A `{{vault:item/field}}` placeholder is filled
+Orca, rex, Zed and the agents themselves rewrite them. A `{{vault:item/field}}` placeholder is filled
 from Vaultwarden through rbw; while rbw is locked such a target counts as missing its source and
 is left alone. Diffs and imports turn the secret values back into placeholders.
 
@@ -62,7 +62,7 @@ class Vault:
         return (self.items[item] or {}).get(name)
 
 
-HOOK_INSTALLERS = (("orca", "Orca"),)
+HOOK_INSTALLERS = (("orca", "Orca"), ("rex ", "rex"))
 
 
 class Target:

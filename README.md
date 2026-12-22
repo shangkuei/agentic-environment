@@ -14,7 +14,7 @@ Run `just update` to move nixpkgs, nix-darwin and Home Manager to their release 
 
 ## Current tool direction
 
-Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`) as the agents, Neovim as the terminal IDE and VS Code as the desktop IDE. Herdr App/Core, its TUI workbench, Ghostty, Rex and Infinitary were retired on 2026-12-21; their earlier records stay in Git history and the context repository.
+Orca is the agent workspace, with Claude Code, Codex and Antigravity CLI (`agy`) as the agents, Neovim as the terminal IDE and VS Code as the desktop IDE. Rex is the terminal for work outside an Orca project. Herdr App/Core, its TUI workbench, Ghostty and Infinitary were retired on 2026-12-21; their earlier records stay in Git history and the context repository.
 
 ## Agent configuration
 
@@ -43,7 +43,7 @@ The build script generates the real `flake.lock` with Nix and builds the selecte
 - NixOS installer: installed Nix version, daemon/build users, and `/etc/nix/nix.conf`; no handover yet.
 - nix-darwin: reviewed system layer and explicitly chosen desktop/system values.
 - Home Manager: user packages, zsh, Git, SSH, Hammerspoon, editors (Neovim, Zed, VS Code formatters), engineering-skills agent and skill links, and the guarded agent instruction, settings and hook files.
-- Homebrew: apps, fonts, `openssh` and `code-cli`; nix-darwin declares them without activation upgrades or cleanup. Orca keeps its own installer because it has no cask.
+- Homebrew: apps, fonts, `openssh` and `code-cli`; nix-darwin declares them without activation upgrades or cleanup. Orca comes from its own tap, `stablyai/orca`.
 - chezmoi: nothing on macOS since 2026-12-21; it still serves Linux and Windows. Agent credentials stay with each app.
 
 See the [selected desktop baseline and checks](docs/desktop-baseline.md), [ownership map](docs/configuration-ownership.md), and [verified bootstrap sources](docs/bootstrap-sources.md). Source/schema decisions remain in the [context](../agentic-environment-context/docs/context.md), [Mac spec](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md), and [validation criteria](../agentic-environment-context/docs/validation/phase-1.md). The planning tool now has a live Sites/D1 API and a dependency-light Node CLI in its separate source checkout. Install the user bootstrap command with:
