@@ -6,8 +6,9 @@ Orca, rex, Zed and the agents themselves rewrite them. A `{{vault:item/field}}` 
 from Vaultwarden through rbw; while rbw is locked such a target counts as missing its source and
 is left alone. Diffs and imports turn the secret values back into placeholders.
 
-  review  Show each difference. For a target changed since the last write, ask to write the
-          source, skip, or import the live file into the source. Saves the decision.
+  review  Show each difference, and for JSON the hook events that differ by installer. For a
+          target changed since the last write, ask to write the source, skip, or import the live
+          file into the source. Saves the decision.
   apply   Non-interactive, for Home Manager activation. Writes a target that is missing or
           unchanged since the last write, or that has a saved decision whose hashes still match.
           Anything else is left alone and reported as pending.
@@ -15,6 +16,7 @@ is left alone. Diffs and imports turn the secret values back into placeholders.
           targets match their sources.
 """
 import argparse
+from collections import Counter
 import difflib
 import hashlib
 import importlib.util
@@ -26,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vault_items  # noqa: E402  (one <item>/<profile> per profile)
@@ -63,6 +66,18 @@ class Vault:
 
 
 HOOK_INSTALLERS = (("orca", "Orca"), ("rex ", "rex"))
+# Claude Code reads ~/.claude/skills; Codex and agy read ~/.agents/skills (see modules/agents.nix).
+SKILL_DIRS = ("~/.claude/skills", "~/.agents/skills")
+# Skills Home Manager links from the list in modules/agents.nix point into its generated files.
+MANAGED_SKILLS = "agentic-environment"
+MANAGED_SKILL_LINK = "-home-manager-files/"
+MANAGED_SKILLS_NOTE = "linked from modules/agents.nix"
+# Claude's app syncs its own skills into this folder.
+SYNCED_SKILLS = ("synced", "Claude app")
+# Matched in order against the start of an app-installed SKILL.md; anything else is "other".
+SKILL_INSTALLERS = (("rex skill setup", "rex"), ("orca", "Orca"))
+SKILL_HEAD_BYTES = 2048
+WRAP_WIDTH = 100  # columns for the selected-items overview
 
 
 class Target:
@@ -251,6 +266,8 @@ def review(targets, state):
             print(f"{current}: {target.name}")
             continue
         show_diff(target)
+        for line in hook_summary(read(target.path), target.source()):
+            print(f"  {line}")
         if current == WILL_WRITE:
             print(f"{target.name}: unchanged since the last write; switch will write the source.")
             continue
@@ -273,21 +290,127 @@ def review(targets, state):
     return 0
 
 
-def hook_commands(value):
+def hook_entries(value, event=None, top=None):
+    """(event, command) for each command in a JSON document. The event is the nearest key above
+    the command that holds a list, other than "hooks": Claude and Codex nest events under "hooks",
+    agy under a hook set's name. A command with no such key (agy's "title") is named by its
+    top-level key."""
     if isinstance(value, dict):
         for key, item in value.items():
             if key == "command" and isinstance(item, str):
-                yield item
+                yield event or top, item
             else:
-                yield from hook_commands(item)
+                inner = key if isinstance(item, list) and key != "hooks" else event
+                yield from hook_entries(item, inner, top or key)
     elif isinstance(value, list):
         for item in value:
-            yield from hook_commands(item)
+            yield from hook_entries(item, event, top)
 
 
 def installer(command):
     lowered = command.lower()
     return next((label for needle, label in HOOK_INSTALLERS if needle in lowered), "other")
+
+
+def parse_json(data):
+    try:
+        return json.loads(data) if data else None
+    except json.JSONDecodeError:
+        return None  # JSONC with comments (Zed); it has no hooks
+
+
+def hook_summary(live, source):
+    """Per installer, the events whose hooks are only on this Mac or only in the repo.
+
+    A write drops the first and adds the second; an import does the reverse."""
+    live, source = parse_json(live), parse_json(source)
+    if live is None or source is None:
+        return []
+    on_mac = Counter((installer(c), e, c) for e, c in hook_entries(live))
+    in_repo = Counter((installer(c), e, c) for e, c in hook_entries(source))
+    if on_mac == in_repo:
+        return ["hooks: the same on both sides"] if on_mac else []
+    lines = []
+    for label in sorted({label for label, _, _ in on_mac + in_repo}):
+        sides = [(f"only {where}", sorted({e for l, e, _ in extra if l == label}))
+                 for where, extra in (("on this Mac", on_mac - in_repo), ("in the repo", in_repo - on_mac))]
+        described = [f"{side}: {', '.join(events)}" for side, events in sides if events]
+        if described:
+            lines.append(f"{label}: " + "; ".join(described))
+    return lines
+
+
+def skill_installer(path):
+    if path.is_symlink() and MANAGED_SKILL_LINK in os.readlink(path):
+        return MANAGED_SKILLS
+    if path.name == SYNCED_SKILLS[0]:
+        return SYNCED_SKILLS[1]
+    try:
+        head = (read(path / "SKILL.md") or b"")[:SKILL_HEAD_BYTES].decode(errors="replace").lower()
+    except (NotADirectoryError, PermissionError):
+        head = ""
+    return next((label for needle, label in SKILL_INSTALLERS if needle in head), "other")
+
+
+def skill_names(entry):
+    """The Claude app keeps account skills one level down: synced/<account>/<skill>."""
+    if entry.name != SYNCED_SKILLS[0] or not entry.is_dir():
+        return [entry.name]
+    return sorted({skill.name for account in entry.iterdir() if account.is_dir()
+                   for skill in account.iterdir() if skill.is_dir() and not skill.name.startswith(".")})
+
+
+def selected_skills():
+    """(folder, [(installer, names)]) per skills folder; the repo's own skills come first."""
+    folders = []
+    for name in SKILL_DIRS:
+        folder = home() / name[2:]
+        if not folder.is_dir():
+            continue
+        groups = {}
+        for entry in sorted(folder.iterdir()):
+            if not entry.name.startswith("."):
+                groups.setdefault(skill_installer(entry), []).extend(skill_names(entry))
+        folders.append((name, sorted(groups.items(), key=lambda g: (g[0] != MANAGED_SKILLS, g[0].lower()))))
+    return folders
+
+
+def selected_hooks(targets):
+    """(file, [(installer, events)]) per agent file that has hooks."""
+    files = []
+    for target in targets:
+        data = parse_json(read(target.path)) if target.name.endswith(".json") else None
+        groups = {}
+        for event, command in hook_entries(data) if data is not None else ():
+            groups.setdefault(installer(command), set()).add(event)
+        if groups:
+            files.append((target.name, [(label, sorted(events))
+                                        for label, events in sorted(groups.items(), key=lambda g: g[0].lower())]))
+    return files
+
+
+def bullet(label, items, note=None):
+    """One installer's items under its file or folder, wrapped to WRAP_WIDTH."""
+    return textwrap.fill(f"{label} ({len(items)}): {note or ', '.join(items)}", WRAP_WIDTH,
+                         initial_indent="    - ", subsequent_indent="      ", break_on_hyphens=False)
+
+
+def show_selected(targets, preferences):
+    """What this Mac has chosen, printed before the review so each diff can be read against it."""
+    print("Selected on this Mac\n")
+    print("Preferences (AGENT_PREFERENCES in config/local.env)")
+    if preferences is None:
+        print("  unknown: config/local.env can't be read")
+    else:
+        for name in preferences or ["none"]:
+            print(f"  - {name}")
+    for heading, places in (("Hooks", selected_hooks(targets)), ("Skills", selected_skills())):
+        print(f"\n{heading}" + ("" if places else "\n  none"))
+        for place, groups in places:
+            print(f"  {place}")
+            for label, items in groups:
+                print(bullet(label, items, MANAGED_SKILLS_NOTE if label == MANAGED_SKILLS else None))
+    print()
 
 
 def check(targets, state):
@@ -297,14 +420,9 @@ def check(targets, state):
         clean = clean and current == IN_SYNC
         print(f"{current}: {target.name}")
         live = read(target.path)
-        if target.name.endswith(".json") and live:
-            try:
-                data = json.loads(live)
-            except json.JSONDecodeError:
-                continue  # JSONC with comments (Zed); it has no hooks to count
-            counts = {}
-            for command in hook_commands(data):
-                counts[installer(command)] = counts.get(installer(command), 0) + 1
+        data = parse_json(live) if target.name.endswith(".json") else None
+        if data is not None:
+            counts = Counter(installer(command) for _, command in hook_entries(data))
             if counts:
                 print("  commands: " + ", ".join(f"{label} {n}" for label, n in sorted(counts.items())))
     return 0 if clean else 1
@@ -324,6 +442,8 @@ def main(argv=None):
     selected = selected_preferences(args.env, args.config)
     targets = load_targets(args.config, args.local or args.config / "local", vault, selected)
     state = load_state()
+    if args.command == "review":
+        show_selected(targets, selected)
     return {"review": review, "apply": apply, "check": check}[args.command](targets, state)
 
 
