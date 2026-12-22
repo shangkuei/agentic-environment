@@ -38,7 +38,7 @@
     taps = [ "stablyai/orca" ];
     brews = [ "code-cli" "openssh" ];
     casks = [
-      "antigravity-cli" "claude" "claude-code" "codex" "rex-app" "stablyai/orca/orca"
+      "antigravity-cli" "claude" "claude-code@latest" "codex" "rex-app" "stablyai/orca/orca"
       "hammerspoon" "visual-studio-code" "zed"
       "bitwarden" "discord" "google-chrome" "notion"
       "docker-desktop"

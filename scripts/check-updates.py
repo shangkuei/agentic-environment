@@ -106,7 +106,7 @@ def scan():
         tasks[name] = lambda item=item, url=url, field=field: release(item["observed"], item["expected"], get_json(url)[field])
     for name, key, category, token in (
         ("Codex", "codex", "cask", "codex"),
-        ("Claude Code", "claudeCode", "cask", "claude-code"),
+        ("Claude Code", "claudeCode", "cask", "claude-code@latest"),
         ("Antigravity CLI", "agy", "cask", "antigravity-cli"),
         ("VS Code", "vscode", "cask", "visual-studio-code"),
         ("Neovim", "neovim", "formula", "neovim"),
