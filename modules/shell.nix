@@ -91,7 +91,9 @@ in
           fi
           zsystem flock -u $lock_fd
         }
-        [[ -r $HOME/.env.zsh ]] && source $HOME/.env.zsh
+        # Linux chezmoi still writes ~/.env.zsh. On macOS a leftover zsh4humans copy starts an
+        # ssh-agent per shell and replaces the shared one above, so it is never read there.
+        [[ $OSTYPE != darwin* && -r $HOME/.env.zsh ]] && source $HOME/.env.zsh
         # Nix-provided tools win over Homebrew and system copies; drop later duplicates.
         path=($HOME/.nix-profile/bin /etc/profiles/per-user/$USER/bin /run/current-system/sw/bin
           /nix/var/nix/profiles/default/bin $path)
