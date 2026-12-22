@@ -210,6 +210,23 @@ class AgentsSync(unittest.TestCase):
         self.assertIn("other: only in the repo: PreToolUse", out)
         self.assertNotIn("Orca: only", out, "unchanged installers are not listed")
 
+    def test_hook_order_within_an_event_is_not_a_change(self):
+        # Orca reinstalls its hook after Rex's; the agent runs an event's hooks together, so the
+        # order means nothing and must not leave the file pending review on every reinstall.
+        orca = ("SessionStart", "sh ~/.orca/agent-hooks/claude-hook.sh")
+        rex = ("SessionStart", "rex __internal session-start --agent claude")
+        self.write_hooks(self.config / "local" / "settings.json", [orca, rex])
+        self.write_hooks(self.settings, [rex, orca])
+        self.run_sync("apply")
+        self.assertEqual(self.run_sync("check")[0], 0)
+
+    def test_a_different_hook_is_still_a_change(self):
+        orca = ("SessionStart", "sh ~/.orca/agent-hooks/claude-hook.sh")
+        self.write_hooks(self.config / "local" / "settings.json", [orca])
+        self.write_hooks(self.settings, [orca, ("SessionStart", "my-hook.sh")])
+        self.run_sync("apply")
+        self.assertEqual(self.run_sync("check")[0], 1)
+
     def test_review_says_when_only_non_hook_settings_differ(self):
         orca = ("Stop", "sh ~/.orca/agent-hooks/claude-hook.sh")
         self.write_hooks(self.config / "local" / "settings.json", [orca])

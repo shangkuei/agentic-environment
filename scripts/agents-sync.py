@@ -194,11 +194,29 @@ def write_atomic(path, data):
         raise
 
 
+def unordered_hooks(value, in_hooks=False):
+    """A copy of a JSON value with every list under a "hooks" key sorted. Agents run an event's
+    hooks together, and installers such as Orca re-append theirs, so the order is not a change."""
+    in_hooks = in_hooks or (isinstance(value, dict) and "hooks" in value)
+    if isinstance(value, dict):
+        return {key: unordered_hooks(item, in_hooks) for key, item in value.items()}
+    if isinstance(value, list):
+        items = [unordered_hooks(item, in_hooks) for item in value]
+        return sorted(items, key=lambda item: json.dumps(item, sort_keys=True)) if in_hooks else items
+    return value
+
+
+def same_json(live, source):
+    """True when both are JSON documents that differ only in hook order."""
+    live, source = parse_json(live), parse_json(source)
+    return live is not None and source is not None and unordered_hooks(live) == unordered_hooks(source)
+
+
 def status(target, record):
     source, live = target.source(), read(target.path)
     if source is None:
         return NO_SOURCE
-    if live == source:
+    if live == source or same_json(live, source):
         return IN_SYNC
     if live is None or digest(live) == record.get("written"):
         return WILL_WRITE

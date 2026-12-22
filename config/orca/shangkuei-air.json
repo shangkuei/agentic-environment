@@ -338,23 +338,6 @@
   "sourceControlGroupOrder": "changes-first",
   "sourceControlViewMode": "list",
   "tabAutoGenerateTitle": true,
-  "telemetry": {
-    "chatMessageSentDays": {
-      "desktop": 20808,
-      "mobile": 20808
-    },
-    "existedBeforeTelemetryRelease": false,
-    "installId": "0ae698b6-43db-4f77-8726-c4ee226c12d8",
-    "onboardingAgentSurfaceCohort": "treatment",
-    "optedIn": true,
-    "protectedMilestones": {
-      "firstAgentInteractionDay": 20806,
-      "installCohort": "fresh",
-      "meaningfulActivityDay": 20808
-    },
-    "sharingResumedDay": "2026-12-19",
-    "sharingWasOff": false
-  },
   "terminalActivePaneOpacity": 1,
   "terminalAllowOsc52Clipboard": true,
   "terminalClipboardOnSelect": true,
@@ -460,6 +443,7 @@
     }
   },
   "workspaceDir": "/Users/shangkuei/orca/workspaces",
+  "worktreeCardProjectName": false,
   "worktreeCardStyleInSettings": false,
   "worktreeVisibilityDefaults": {
     "external": "hide",

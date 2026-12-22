@@ -56,6 +56,13 @@ class OrcaSettingsTests(unittest.TestCase):
         self.run_script("snapshot", live)
         self.assertEqual(json.loads((self.tmp / "saved/air.json").read_text()), {"terminalFontSize": 14})
 
+    def test_telemetry_counters_are_not_preferences(self):
+        # Orca updates telemetry's day stamps and counters on every day of use, so tracking it
+        # makes check-orca fail daily without any setting changing.
+        live = {"terminalFontSize": 14, "telemetry": {"optedIn": True, "chatMessageSentDays": {"desktop": 20809}}}
+        self.run_script("snapshot", live)
+        self.assertEqual(json.loads((self.tmp / "saved/air.json").read_text()), {"terminalFontSize": 14})
+
     def test_labels_match_the_words_shown_in_settings(self):
         self.assertEqual(orca.label("terminalFontSize"), "Terminal font size")
 
