@@ -270,7 +270,7 @@
   "showAutomationsButton": true,
   "showGitIgnoredFiles": true,
   "showMenuBarIcon": true,
-  "showMobileButton": false,
+  "showMobileButton": true,
   "showPinnedWorktreesInGroups": false,
   "showPluginsButton": true,
   "showSkillsButton": true,
