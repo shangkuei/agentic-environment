@@ -11,6 +11,7 @@ the files already written stay as they are, and activation continues.
                 allowed_signers                                GIT_SIGNING_KEY, GIT_ALLOWED_SIGNERS
   ssh           agent_keys, github_identity, hosts             SSH_AGENT_KEYS, SSH_GITHUB_IDENTITY,
                 (extra ssh_config Host blocks)                 SSH_HOSTS
+  agent-preferences  preferences (space-separated names)       AGENT_PREFERENCES
 """
 import argparse
 import json
@@ -29,9 +30,11 @@ VAULT_ITEMS = {
     "git-identity": {"username": "GIT_USER_EMAIL", "name": "GIT_USER_NAME",
                      "signing_key": "GIT_SIGNING_KEY", "allowed_signers": "GIT_ALLOWED_SIGNERS"},
     "ssh": {"agent_keys": "SSH_AGENT_KEYS", "github_identity": "SSH_GITHUB_IDENTITY", "hosts": "SSH_HOSTS"},
+    "agent-preferences": {"preferences": "AGENT_PREFERENCES"},
 }
 # SMB_MOUNTS is per machine and not secret, so it lives only in local.env (see smb-mount.py).
 # AGENT_PREFERENCES selects optional agent instructions (see agents-sync.py); it writes nothing here.
+# It comes from the vault item agent-preferences/<profile> when one exists.
 KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS", "AGENT_PREFERENCES"}
 # Values that may span lines; local.env stores them on one line with newlines written as \n.
 MULTILINE_KEYS = {"SSH_HOSTS"}

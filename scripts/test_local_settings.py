@@ -37,6 +37,13 @@ class LocalSettingsTests(unittest.TestCase):
         ssh = {"data": {}, "fields": [{"name": "agent_keys", "value": "~/.ssh/a ~/.ssh/b"}]}
         self.assertEqual(local.from_vault("ssh", local.vault_items.fields(ssh)), {"SSH_AGENT_KEYS": "~/.ssh/a ~/.ssh/b"})
 
+    def test_agent_preferences_come_from_the_vault(self):
+        # A new machine's local.env is built from the vault; without this its agents would
+        # silently miss the owner's preferences (language, asking style).
+        entry = {"data": {}, "fields": [{"name": "preferences", "value": "traditional-chinese ask-tool"}]}
+        self.assertEqual(local.from_vault("agent-preferences", local.vault_items.fields(entry)),
+                         {"AGENT_PREFERENCES": "traditional-chinese ask-tool"})
+
     def test_extra_ssh_hosts_come_from_the_ssh_item_and_survive_local_env(self):
         # Per-machine hosts (lab boxes, CTF ranges) are personal: they live in ssh/<profile>,
         # and local.env must keep the multi-line text so a locked vault does not drop them.

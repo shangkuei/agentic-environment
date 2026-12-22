@@ -50,7 +50,8 @@ in {
 
   # Instructions, settings and hooks are guarded copies, not links: apps rewrite them. A changed
   # file is written only after the owner's decision in `just agents-review`.
-  home.activation.agentFiles = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # After localSettings, so AGENT_PREFERENCES refreshed from Vaultwarden applies in the same switch.
+  home.activation.agentFiles = lib.hm.dag.entryAfter [ "writeBoundary" "localSettings" ] ''
     run ${pkgs.python3}/bin/python3 -B ${agentsSync}/agents-sync.py apply --profile ${lib.escapeShellArg host.name} \
       --config ${../config/agents} --local ${lib.escapeShellArg localDir} --rbw ${pkgs.rbw}/bin/rbw \
       --env ${lib.escapeShellArg "${host.checkout}/config/local.env"}
