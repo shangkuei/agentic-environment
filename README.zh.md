@@ -16,7 +16,7 @@ PR 事件會讓 GitHub Actions 對該 PR 的 head 提交執行 **PR tests / Offl
 
 ## 工具方向
 
-Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity CLI（`agy`），Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。Herdr App／Core、它的 TUI 工作台、Ghostty、Rex 和 Infinitary 已於 2026-12-21 退役；先前的紀錄保留在 Git 歷史和 context repo。
+Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity CLI（`agy`），Neovim 作為終端機 IDE，VS Code 作為桌面 IDE。Rex 是 Orca 專案以外工作用的終端機。Herdr App／Core、它的 TUI 工作台、Ghostty 和 Infinitary 已於 2026-12-21 退役；先前的紀錄保留在 Git 歷史和 context repo。
 
 ## Agent 設定
 
@@ -45,7 +45,7 @@ scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 mac-studio
 - NixOS 安裝器管理 Nix 版本、daemon、建置使用者及 `/etc/nix/nix.conf`。
 - nix-darwin 管理已審閱的系統層，以及明確選定的桌面與系統偏好。
 - Home Manager 管理使用者套件、zsh、Git、SSH、Hammerspoon、編輯器（Neovim、Zed、VS Code 格式化工具）、engineering-skills 的 agent 和 skill 連結，以及受保護的 agent 指示、設定和 hook 檔案。
-- Homebrew 安裝 App、字型、`openssh` 與 `code-cli`；nix-darwin 宣告它們必須存在，啟用時不升級、不清理。Orca 沒有 cask，維持由它自己的安裝程式管理。
+- Homebrew 安裝 App、字型、`openssh` 與 `code-cli`；nix-darwin 宣告它們必須存在，啟用時不升級、不清理。Orca 來自它自己的 tap `stablyai/orca`。
 - chezmoi：自 2026-12-21 起在 macOS 上不再管理任何檔案，仍服務 Linux 與 Windows。agent 憑證留在各自的 app。
 
 詳細資料見[桌面基線與檢查](docs/desktop-baseline.md)、[權責表](docs/configuration-ownership.md)及[已驗證的安裝來源](docs/bootstrap-sources.md)。來源與結構決策見[專案背景](../agentic-environment-context/docs/context.zh.md)、[Mac 規格](../agentic-environment-context/.scratch/macos-environment-baseline/spec.md)與[驗收條件](../agentic-environment-context/docs/validation/phase-1.md)。

@@ -22,12 +22,6 @@
     ]
   },
   {
-    "target": "~/.gemini/settings.json",
-    "parts": [
-      "gemini-settings.json"
-    ]
-  },
-  {
     "target": "~/.claude/settings.json",
     "parts": [
       "local/claude-settings.json"

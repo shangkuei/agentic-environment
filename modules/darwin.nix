@@ -31,13 +31,14 @@
   # Terraform's license is unfree; it is the only such package in modules/packages.nix.
   nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "terraform" ];
   # Apps, fonts and the few formulas Nix does not provide (taken over from chezmoi's Brewfile).
-  # Orca has no cask (the `orca` cask is an unrelated Plotly tool), so its own installer keeps it.
+  # Orca comes from its own tap: the bare `orca` cask is an unrelated Plotly tool.
   # Preserve other Brew installations.
   homebrew = {
     enable = true;
+    taps = [ "stablyai/orca" ];
     brews = [ "code-cli" "openssh" ];
     casks = [
-      "antigravity-cli" "claude" "claude-code" "codex"
+      "antigravity-cli" "claude" "claude-code" "codex" "rex-app" "stablyai/orca/orca"
       "hammerspoon" "visual-studio-code" "zed"
       "bitwarden" "discord" "google-chrome" "notion"
       "docker-desktop"

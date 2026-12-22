@@ -185,11 +185,95 @@ class AgentsSync(unittest.TestCase):
     def test_check_counts_hook_commands_by_installer(self):
         (self.config / "local" / "settings.json").write_text(json.dumps({"hooks": {"Stop": [{"hooks": [
             {"command": "sh ~/.orca/agent-hooks/claude-hook.sh"},
+            {"command": "rex __internal session-start"},
             {"command": "my-hook.sh"}]}]}}))
         self.run_sync("apply")
         code, out = self.run_sync("check")
         self.assertEqual(code, 0)
-        self.assertIn("Orca 1, other 1", out)
+        self.assertIn("Orca 1, other 1, rex 1", out)
+
+    def write_hooks(self, path, commands):
+        """A Claude settings file with each (event, command) as a hook."""
+        events = {}
+        for event, command in commands:
+            events.setdefault(event, []).append({"hooks": [{"type": "command", "command": command}]})
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"hooks": events}))
+
+    def test_review_names_hooks_that_differ_by_installer(self):
+        # The owner decides per file, so the review must say whose hooks a write would drop or add.
+        orca = ("Stop", "sh ~/.orca/agent-hooks/claude-hook.sh")
+        self.write_hooks(self.config / "local" / "settings.json", [orca, ("PreToolUse", "my-guard.sh")])
+        self.write_hooks(self.settings, [orca, ("SessionStart", "rex __internal session-start --agent claude")])
+        _, out = self.run_sync("review", "l")
+        self.assertIn("rex: only on this Mac: SessionStart", out)
+        self.assertIn("other: only in the repo: PreToolUse", out)
+        self.assertNotIn("Orca: only", out, "unchanged installers are not listed")
+
+    def test_review_says_when_only_non_hook_settings_differ(self):
+        orca = ("Stop", "sh ~/.orca/agent-hooks/claude-hook.sh")
+        self.write_hooks(self.config / "local" / "settings.json", [orca])
+        data = {"theme": "light", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": orca[1]}]}]}}
+        self.settings.parent.mkdir(parents=True)
+        self.settings.write_text(json.dumps(data))
+        _, out = self.run_sync("review", "l")
+        self.assertIn("hooks: the same on both sides", out)
+
+    def test_hook_events_are_found_in_each_agent_layout(self):
+        orca = "sh ~/.orca/agent-hooks/hook.sh"
+        layouts = {
+            "Claude and Codex": {"hooks": {"Stop": [{"matcher": "*", "hooks": [{"command": orca}]}]}},
+            "agy hooks.json": {"orca-status": {"Stop": [{"command": orca}],
+                                               "PreToolUse": [{"matcher": "*", "hooks": [{"command": orca}]}]}},
+            "agy settings.json": {"title": {"type": "command", "command": orca}},
+        }
+        expected = {"Claude and Codex": {"Stop"}, "agy hooks.json": {"Stop", "PreToolUse"},
+                    "agy settings.json": {"title"}}
+        for name, data in layouts.items():
+            self.assertEqual({event for event, _ in sync.hook_entries(data)}, expected[name], name)
+
+    def make_skill(self, folder, name, text):
+        (self.home / folder / name).mkdir(parents=True)
+        (self.home / folder / name / "SKILL.md").write_text(text)
+
+    def test_review_starts_with_what_is_selected_on_this_mac(self):
+        # The owner reviews changes against what this Mac has chosen: preferences, hooks and skills.
+        (self.config / "preferences").mkdir()
+        for name in ("zh", "squash"):
+            (self.config / "preferences" / f"{name}.md").write_text(f"{name}\n")
+        env = self.config.parent / "local.env"
+        env.write_text("AGENT_PREFERENCES='squash zh'\n")
+        self.write_hooks(self.settings, [("Stop", "sh ~/.orca/agent-hooks/claude-hook.sh"),
+                                         ("SessionStart", "rex __internal session-start --agent claude")])
+        store = self.config.parent / "store" / "abc-home-manager-files" / ".claude" / "skills" / "tdd"
+        store.mkdir(parents=True)
+        (self.home / ".claude" / "skills").mkdir(parents=True)
+        (self.home / ".claude" / "skills" / "tdd").symlink_to(store)
+        self.make_skill(".claude/skills", "rex", '---\nname: rex\n---\n<!-- Installed by "rex skill setup". -->\n')
+        self.make_skill(".claude/skills/synced/account", "pdf", "---\nname: pdf\n---\n")
+        self.make_skill(".claude/skills/synced/account", "docx", "---\nname: docx\n---\n")
+        (self.home / ".claude" / "skills" / "synced" / "account" / "manifest.json").write_text("{}")
+        self.make_skill(".agents/skills", "orca-cli", "---\nname: orca-cli\ndescription: Operate Orca worktrees.\n---\n")
+        self.make_skill(".agents/skills", "notes", "---\nname: notes\n---\n")
+        with patch("builtins.input", side_effect=EOFError), contextlib.redirect_stdout(io.StringIO()) as out:
+            sync.main(["review", "--config", str(self.config), "--env", str(env)])
+        out = out.getvalue()
+        self.assertIn("Preferences (AGENT_PREFERENCES in config/local.env)\n  - squash\n  - zh\n", out)
+        self.assertIn("Hooks\n  ~/.claude/settings.json\n    - Orca (1): Stop\n    - rex (1): SessionStart\n", out)
+        self.assertIn("Skills\n  ~/.claude/skills\n"
+                      "    - agentic-environment (1): linked from modules/agents.nix\n"
+                      "    - Claude app (2): docx, pdf\n"
+                      "    - rex (1): rex\n"
+                      "  ~/.agents/skills\n"
+                      "    - Orca (1): orca-cli\n"
+                      "    - other (1): notes\n", out)
+
+    def test_long_lists_wrap_under_their_bullet(self):
+        events = [f"Event{n:02d}" for n in range(30)]
+        lines = sync.bullet("Orca", events).splitlines()
+        self.assertTrue(all(len(line) <= sync.WRAP_WIDTH for line in lines))
+        self.assertTrue(lines[0].startswith("    - Orca (30): Event00"))
+        self.assertTrue(all(line.startswith("      ") for line in lines[1:]))
 
 
 if __name__ == "__main__":
