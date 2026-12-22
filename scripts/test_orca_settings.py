@@ -49,6 +49,13 @@ class OrcaSettingsTests(unittest.TestCase):
         self.run_script("snapshot", live)
         self.assertEqual(json.loads((self.tmp / "saved/air.json").read_text()), {"terminalFontSize": 14})
 
+    def test_plugin_palettes_are_derived_not_preferences(self):
+        # Orca rebuilds terminalPluginPalettes from the installed plugins as it runs (empty right
+        # after a restart), so tracking it makes check-orca flip without any setting changing.
+        live = {"terminalFontSize": 14, "terminalPluginPalettes": [{"colors": {"black": "#000"}}]}
+        self.run_script("snapshot", live)
+        self.assertEqual(json.loads((self.tmp / "saved/air.json").read_text()), {"terminalFontSize": 14})
+
     def test_labels_match_the_words_shown_in_settings(self):
         self.assertEqual(orca.label("terminalFontSize"), "Terminal font size")
 

@@ -40,6 +40,7 @@ EXCLUDED = {
     "defaultLinearTeamSelection", "activeRuntimeEnvironmentId", "defaultWorktreeHostId",
     "wslDriveLegacyGitRepoIds", "androidSdkPath", "mobileEmulatorDefaultDeviceUdid",
     "mobilePairingCustomAddress", "mobilePairingCustomAddresses", "floatingTerminalCwd",
+    "terminalPluginPalettes",  # rebuilt from the installed plugins while Orca runs
 }
 # Orca's bookkeeping, recognised by name.
 BOOKKEEPING = re.compile(r"Defaulted|Migrat|Seed$|Prompted$|Shown$|Eligible$|Offer$|Dismissed$|EverEnabled$|UserSet$")
