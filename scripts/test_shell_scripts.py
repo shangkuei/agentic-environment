@@ -19,6 +19,21 @@ class ShellScriptTests(unittest.TestCase):
                     self.assertIsNone(UNBRACED_BEFORE_NON_ASCII.search(line), line)
 
 
+    def test_bootstrap_stops_after_any_failed_review_without_naming_one_cause(self):
+        # The review also fails when a check could not run, such as `brew list`; it then prints its own
+        # error and no BLOCKED line. Run the script's own lines with a review that fails that way.
+        script = (SCRIPTS / "bootstrap-macos.sh").read_text()
+        block = re.search(r'^\(cd "\$ENV_ROOT" && python3 -B scripts/review-nix-activation\.py.*?exit 1; \}$',
+                          script, re.M | re.S)[0]
+        stubs = 'ENV_ROOT=.; PROFILE=air; warn() { echo "$1"; }; python3() { echo "brew list failed" >&2; return 1; }\n'
+        result = subprocess.run(["bash", "-c", f"set -euo pipefail\n{stubs}{block}\necho ACTIVATED"],
+                                capture_output=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("ACTIVATED", result.stdout)
+        self.assertNotIn("BLOCKED", result.stdout)
+        self.assertNotIn("衝突", result.stdout)
+        self.assertIn("見上方", result.stdout)
+
     def test_chezmoi_env_file_is_read_only_on_linux(self):
         # A zsh4humans ~/.env.zsh left on a Mac ran `eval "$(ssh-agent)"` in every shell: 109 agents
         # piled up and each shell lost the shared agent. Linux chezmoi still needs the file.

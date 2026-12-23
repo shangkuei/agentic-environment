@@ -275,7 +275,7 @@ if [[ ! -d "$LOCAL_AGENTS" ]]; then
 fi
 "$ENV_ROOT/scripts/nix-build.sh" "$PROFILE"
 (cd "$ENV_ROOT" && python3 -B scripts/review-nix-activation.py "$PROFILE") || {
-  warn "審查發現衝突（見上方 BLOCKED），處理後重跑本程式。"; exit 1; }
+  warn "審查未通過或無法完成，原因見上方；處理後重跑本程式。"; exit 1; }
 confirm "審查結果沒問題，繼續啟用？" || { note "已停止。處理後重跑本程式即可。"; exit 1; }
 
 stage "啟用（sudo）"

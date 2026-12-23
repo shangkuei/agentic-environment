@@ -60,16 +60,17 @@ def run_activation(closure):
 
 
 def verify(profile, receipt, run=subprocess.run):
-    """Re-check the receipt; a drift is reported in one line, not as a traceback.
+    """Re-check the receipt; any failure stops here with one line, not a traceback.
 
-    The review script prints what drifted on stderr before this message."""
+    The review script prints the reason on stderr before this message: a drift, a blocked review or
+    a check that could not run."""
     try:
         run([sys.executable, "-B", str(ROOT / "scripts/review-nix-activation.py"), profile,
              "--verify-receipt", str(receipt)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
             env={**os.environ, "AGENTIC_SUBSTEPS": "1"})
     except subprocess.CalledProcessError:
-        raise SystemExit(f"The review is out of date: the system or the files changed since it ran. "
-                         f"Nothing was activated. Run: just build {profile} && just review {profile} "
+        raise SystemExit(f"The review could not be confirmed; the reason is above. "
+                         f"Nothing was activated. Fix any error, then run: just build {profile} && just review {profile} "
                          f"&& just activate {profile}") from None
 
 
