@@ -1,4 +1,4 @@
-<!-- source-sha256: 6e49f4ff80954800a75f5f0ece69ad15c02e336ed88e487c004ada99a94c5323 -->
+<!-- source-sha256: 2ef43c712ffe3d3fea8bd0ce1cb553c0475360aac0d73a9ab09bb7a5a2573444 -->
 
 # 個人 Agent 環境實作
 
@@ -22,7 +22,7 @@ Orca 是 agent 工作環境，agent 使用 Claude Code、Codex 和 Antigravity C
 
 [`config/agents/`](config/agents/README.md) 保存所有 agent 共用的全域指示，並列出全機的指示、設定和 hook 檔案。Home Manager 連結 engineering-skills 的 agent 和 skill，並在啟用時把上述指示、設定和 hook 檔案寫成受保護的複本。switch 前執行 `just agents-review`，逐一查看差異並決定寫入、跳過或匯入；`just check-agents` 回報目前狀態。
 
-個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從這個設定檔的 Vaultwarden 項目 `git-identity/<profile>` 與 `ssh/<profile>` 寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。每個 vault 項目只屬於一個設定檔，名稱為 `<item>/<profile>`（例如 `ssh/shangkuei-air`）；設定檔之間不共用項目，但值可以相同。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串，從 `<item>/<profile>` 填入。想重新寫入但不執行 switch 時，可用 `just local-settings`；`just yubikey-keys` 會從 YubiKey 下載常駐 SSH 金鑰。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb/<profile>` 登入項目，或 `SMB_LOGINS` 為個別伺服器指定的既有登入項目，掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。Orca 的偏好設定以每個設定檔一份快照存在 `config/orca/`。Orca 沒有設定用的 CLI，所以啟用時只回報差異；`just orca-review` 以 diff 顯示差異，並逐項讓你把 Orca 的值匯入快照，或告訴你在 Orca 的哪裡改成 repo 的值。
+個人設定不進這個公開 repository。啟用時若 `rbw` 已解鎖，會從這個設定檔的 Vaultwarden 項目 `git-identity/<profile>` 與 `ssh/<profile>` 寫入 Git 身分（`~/.config/git/identity`）、`allowed_signers`、`~/.ssh/config.local` 與 ssh-agent 金鑰清單；否則讀取被 Git 忽略的 `config/local.env`（範本見 `config/local.env.example`）。Vault 不是必要的：只有 `config/local.env` 也能運作。除了 `SMB_LOGINS` 可指定的既有登入項目，每個 vault 項目只屬於一個設定檔，名稱為 `<item>/<profile>`（例如 `ssh/shangkuei-air`）；設定檔之間不共用這些項目，但值可以相同。Zed 權杖這類機密只來自 Vaultwarden，透過 `config/agents` 裡的 `{{vault:item/field}}` 佔位字串，從 `<item>/<profile>` 填入。想重新寫入但不執行 switch 時，可用 `just local-settings`；`just yubikey-keys` 會從 YubiKey 下載常駐 SSH 金鑰。啟用時（或平時執行 `just mount`）會用 Vaultwarden 的 `smb/<profile>` 登入項目，或 `SMB_LOGINS` 為個別伺服器指定的既有登入項目，掛載 `SMB_MOUNTS` 列出的 SMB 共享；出問題只會警告。被 Git 忽略的 `config/agents/local/` agent 檔案以主機為單位備份到 Vaultwarden：`just agents-backup <host>` 備份，`just agents-restore <host>` 還原。Orca 的偏好設定以每個設定檔一份快照存在 `config/orca/`。Orca 沒有設定用的 CLI，所以啟用時只回報差異；`just orca-review` 以 diff 顯示差異，並逐項讓你把 Orca 的值匯入快照，或告訴你在 Orca 的哪裡改成 repo 的值。
 
 ## 初始安裝與啟用 Nix
 
@@ -38,7 +38,7 @@ scripts/bootstrap-macos.sh shangkuei-air   # 這台 MacBook Air；或 shangkuei-
 
 在非 NixOS 的 Linux 上，`scripts/bootstrap-linux.sh [host]`（預設 `linux`，建置為 `<host>-<arch>`）會在缺少 Nix 時安裝同一個固定版本，並切換到獨立的 Home Manager 設定，被取代的檔案保留為 `*.before-home-manager`。
 
-建置腳本用 Nix 產生實際的 `flake.lock` 並建置所選系統，但不會切換過去。先用 `just review shangkuei-air` 執行唯讀盤點，再執行 `just activate shangkuei-air`；它會先重新驗證審閱紀錄，再用 `sudo` 切換。初期模組刻意以 `nix.enable = false` 讓安裝器繼續管理 Nix 的版本、設定與 daemon。Mac Studio 的宣告是預定的設定檔；在該機使用前，須先核對實際的使用者名稱、家目錄、作業系統、存取權及主機專屬設定。首次啟用後，不要隨意調高 state version。
+建置腳本會執行 `nix flake lock`，只有在納入 Git 的 `flake.lock` 與 `flake.nix` 的輸入不再相符時才會更動它（這些輸入由 `just update` 更新），接著建置所選系統，但不會切換過去。先用 `just review shangkuei-air` 執行唯讀盤點，再執行 `just activate shangkuei-air`；它會先重新驗證審閱紀錄，再用 `sudo` 切換。初期模組刻意以 `nix.enable = false` 讓安裝器繼續管理 Nix 的版本、設定與 daemon。Mac Studio 的設定檔採用 2026-12-22 在該機實際查得的使用者名稱、家目錄與架構，並從當天起在該機使用；尚未在全新的機器上完整重現。首次啟用後，不要隨意調高 state version。
 
 ## 設定權責
 
