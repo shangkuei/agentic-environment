@@ -24,9 +24,6 @@
     "github-copilot-cli": {
       "type": "registry"
     },
-    "gemini": {
-      "type": "registry"
-    },
     "claude-acp": {
       "type": "registry"
     }
