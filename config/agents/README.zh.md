@@ -4,7 +4,7 @@
 
 [English](README.md)
 
-`targets.json` 列出每個全機的 agent 檔案，以及組成該檔案的各個部分。`preferences.md` 由 Claude Code、Codex 與 Antigravity 共用；`claude-tail.md` 加上 Claude 專屬段落。選用的偏好放在 `preferences/<name>.md`（`traditional-chinese`、`ask-tool`、`squash-merge`）；每台機器在被 Git 忽略的 `config/local.env` 中以 `AGENT_PREFERENCES` 選擇，選到的偏好會依該順序加在 `preferences.md` 之後。未知的名稱只會警告，不算錯誤；若無法解析 `config/local.env`，那些檔案會維持原樣。選用偏好後，檔案就由不只一個部分組成，因此 `just agents-review` 不再為它提供匯入選項。`zed-settings.json` 是 Zed 的設定，其中的 `{{vault:item/field}}` 佔位字串從 `<item>/<profile>` 讀取。Claude 段落的檔案不命名為 `claude.md`，因為 macOS 的檔名不分大小寫，Claude Code 會把它當成 `CLAUDE.md` 載入。
+`targets.json` 列出每個全機的 agent 檔案，以及組成該檔案的各個部分。`preferences.md` 由 Claude Code、Codex 與 Antigravity 共用；`claude-tail.md` 加上 Claude 專屬段落。選用的偏好放在 `preferences/<name>.md`（`traditional-chinese`、`ask-tool`、`squash-merge`）；每台機器在被 Git 忽略的 `config/local.env` 中以 `AGENT_PREFERENCES` 選擇，選到的偏好會依 `AGENT_PREFERENCES` 中列出的順序加在 `preferences.md` 之後。未知的名稱只會警告，不算錯誤；若無法解析 `config/local.env`，那些檔案會維持原樣。選用偏好後，檔案就由不只一個部分組成，因此 `just agents-review` 不再為它提供匯入選項。`zed-settings.json` 是 Zed 的設定，其中的 `{{vault:item/field}}` 佔位字串從 `<item>/<profile>` 讀取。Claude 段落的檔案不命名為 `claude.md`，因為 macOS 的檔名不分大小寫，Claude Code 會把它當成 `CLAUDE.md` 載入。
 
 `local/` 被 Git 忽略，因為本儲存庫是公開的。它保存這台 Mac 的 Claude `settings.json`、Codex `hooks.json`，以及 agy 的 `settings.json` 與 `hooks.json`，包括 Orca 與 rex 的 hook。啟用時會從該主機的 checkout 讀取它（`hosts/<name>.nix` 的 `checkout`，預設為 `~/dev/shangkuei/agentic-environment`），所以在其他 checkout 工作時，請把它複製到那裡。每台主機把它備份到自己的 Vaultwarden 項目 `agentic-environment/agents-local/<host>`，每個檔案一個附件：變更檔案後執行 `just agents-backup <host>`，在新機器上執行 `just agents-restore <host>`（沒有 `--force` 就不會取代已變更的檔案）。兩者都使用 Bitwarden CLI；請先用 `export BW_SESSION="$(bw unlock --raw)"` 解鎖。
 

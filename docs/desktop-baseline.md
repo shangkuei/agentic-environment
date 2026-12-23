@@ -8,7 +8,7 @@ On 2026-11-23 the owner selected preservation of current laptop habits. Per-key 
 
 | Scope / owner | Source | Declared values |
 | --- | --- | --- |
-| Intended shared baseline / nix-darwin | `config/desktop/shared.nix` | Dock recent-app section disabled; icon size plist real `43.0`; Finder column view `clmv` |
+| Shared baseline / nix-darwin | `config/desktop/shared.nix` | Dock recent-app section disabled; icon size plist real `43.0`; Finder column view `clmv` |
 | Laptop trackpad overrides / nix-darwin | `hosts/shangkuei-air.nix` | Built-in domain: Clicking integer 0, Dragging integer 0, right click true, three-finger drag false, three-finger tap integer 0, first/second click thresholds integer 1 |
 | Laptop Bluetooth trackpad preferences / nix-darwin | `hosts/shangkuei-air.nix` | Same observed first five values; thresholds were unset and are excluded |
 | Inherited preferences / macOS | No new declaration | All six observed keyboard/global keys, other unset Dock/Finder keys and the two Bluetooth thresholds |

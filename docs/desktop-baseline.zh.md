@@ -1,4 +1,4 @@
-<!-- source-sha256: e6299075c637b9905bc028688fb6ddccd1657e5646dad3e2f128370ed7ae5b4a -->
+<!-- source-sha256: a16c4351b91569990b78b2421c2a6a89354c42b41b8204b51a5a91f3f92dae40 -->
 
 # 目前的桌面基線
 
@@ -10,7 +10,7 @@
 
 | 範圍／管理者 | 來源 | 宣告值 |
 | --- | --- | --- |
-| 預定共用的基線／nix-darwin | `config/desktop/shared.nix` | 停用 Dock 的最近使用 App 區段；圖示大小為 plist real `43.0`；Finder 直欄顯示方式 `clmv` |
+| 共用基線／nix-darwin | `config/desktop/shared.nix` | 停用 Dock 的最近使用 App 區段；圖示大小為 plist real `43.0`；Finder 直欄顯示方式 `clmv` |
 | 筆電觸控板覆寫值／nix-darwin | `hosts/shangkuei-air.nix` | 內建 domain：Clicking 為 integer 0、Dragging 為 integer 0、右鍵為 true、三指拖移為 false、三指點按為 integer 0、第一段與第二段點按閾值為 integer 1 |
 | 筆電藍牙觸控板偏好／nix-darwin | `hosts/shangkuei-air.nix` | 前五個值與上列觀察值相同；閾值原本未設定，因此排除 |
 | 沿用的偏好／macOS | 沒有新的宣告 | 觀察到的全部六個鍵盤／全域鍵、其他未設定的 Dock／Finder 鍵，以及兩個藍牙閾值 |
@@ -32,7 +32,7 @@ python3 scripts/check-desktop.py --profile shangkuei-air --compare-snapshot .run
 
 啟用審閱前，先建置筆電的系統。`review-nix-activation.py` 會記錄合併共用與主機後的有效宣告、目前選定偏好的值與型別，以及與期望值的明確差異，並檢查產生的 plist 指令是否完全相符，以及該指令片段是否包含在已建置且不可變的啟用腳本中。審閱紀錄（receipt）除了綁定來源與 store 路徑及既有檔案的中繼資料，也綁定這些選定的可變偏好；若有偏移，驗證會在 sudo 之前拒絕繼續。
 
-經審閱的桌面 closure 恰好產生 15 次偏好寫入，沒有鍵盤寫入、刪除，也沒有寫入原本不存在的藍牙閾值。它固定版本的模組重新啟動了這個使用者的 Dock，因為宣告了一個原生 Dock 選項，即使選定的值已與當時的偏好相符。沒有宣告重新啟動 Finder。其他一般的系統／Home Manager 影響仍由完整的啟用盤點涵蓋。日後的系統變更需要新的確切審閱紀錄；已完成的啟用所用的審閱紀錄屬於歷史紀錄。
+經審閱的桌面 closure 恰好產生 15 次偏好寫入，沒有寫入鍵盤偏好、沒有刪除任何偏好，也沒有寫入原本不存在的藍牙閾值。它固定版本的模組重新啟動了這個使用者的 Dock，因為宣告了一個原生 Dock 選項，即使選定的值已與當時的偏好相符。沒有宣告重新啟動 Finder。其他一般的系統／Home Manager 影響仍由完整的啟用盤點涵蓋。日後的系統變更需要新的確切審閱紀錄；已完成的啟用所用的審閱紀錄屬於歷史紀錄。
 
 擁有者啟用了確切且乾淨的桌面 revision `2bb7097d0c29ef83c715a178d67025f0838cedc2`，closure 為 `/nix/store/lc0dngm77lm6rfm1ryym913p5l7gfdg0-darwin-system-26.05.d31953c`。完整的啟用後紀錄 `.runs/20261123T055237Z-desktop-post-activation/receipt.json` 通過全部十五個選定值與型別的檢查，以及限定範圍的系統／設定／安裝器檢查。擁有者確認 Dock／Finder／觸控板運作正常，並保留既有習慣。舊的啟用前審閱紀錄現在屬於歷史紀錄，不得重新執行。
 

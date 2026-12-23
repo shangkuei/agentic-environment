@@ -14,7 +14,7 @@
 | 說明每個步驟、執行唯讀檢查，並寫出 `bw` 指令供擁有者執行 | 解鎖 `rbw` 或 `bw`、輸入密碼、觸碰 YubiKey |
 | 複製 `config/local.env.example`，並填入擁有者提供的值 | 建立或複製 Vaultwarden 項目、push 與 merge |
 
-絕不讀取、印出或 commit 機密值。電子郵件、權杖，以及名稱含有電子郵件的金鑰檔名，只放進 Vaultwarden 或被 Git 忽略的 `config/local.env`，絕不放進 repository 或 Nix store。覆寫或刪除任何東西前先詢問，並先備份。
+絕不讀取、印出或 commit 機密值。電子郵件地址、權杖，以及含有電子郵件地址的金鑰檔名，只放進 Vaultwarden 或被 Git 忽略的 `config/local.env`，絕不放進 repository 或 Nix store。覆寫或刪除任何東西前先詢問，並先備份。
 
 ## 步驟
 
@@ -28,7 +28,7 @@
    Git 必須先追蹤這個檔案，Nix 才看得到它：請 commit 它。
 4. **初始安裝。** 擁有者在自己的終端機執行 `scripts/bootstrap-macos.sh <name>`（Linux：`scripts/bootstrap-linux.sh <name>`）。它會安裝固定版本的 Homebrew 與 Nix，接著建置、審閱，並以擁有者的 `sudo` 權限啟用。Agent 可以事先執行 `just build <name>` 與 `just review <name>`，提早發現錯誤。
 5. **個人設定值。** 為這個設定檔建立 Vaultwarden 項目，或依 `config/local.env.example` 填寫被 Git 忽略的 `config/local.env`（`just local-settings --ask` 會逐一詢問每個值，包括 `AGENT_PREFERENCES`，也就是這台機器選用的 agent 偏好）。除了 `SMB_LOGINS` 可指定的既有登入項目外，項目一律命名為 `<item>/<name>`：
-   - `git-identity/<name>`：登入的使用者名稱是 Git 電子郵件；欄位為 `name`、`signing_key`、`allowed_signers`。
+   - `git-identity/<name>`：登入的使用者名稱是 Git 電子郵件地址；欄位為 `name`、`signing_key`、`allowed_signers`。
    - `ssh/<name>`：欄位為 `agent_keys`、`github_identity`，並可選用 `hosts`（以 ssh_config 語法撰寫的額外 `Host` 區塊，會附加到 `~/.ssh/config.local`）。
    - `zed/<name>`：欄位為 `github_token`、`context7_api_key`。
    - `agent-preferences/<name>`：欄位為 `preferences`，即選用的 agent 偏好（例如 `traditional-chinese ask-tool squash-merge`）。
@@ -40,7 +40,7 @@
 8. **Orca（macOS）。** 先啟動一次 Orca。可以把另一個設定檔的快照複製到 `config/orca/<name>.json`，再用 `just orca-review` 處理每項差異；或用 `just orca-snapshot` 建立新的快照。請 commit 它。Agentic-Workflow 這類任務工作區專案會在自己的 `orca.yaml` 設定 `scripts.setup: orca-workspace-setup`；請在 Orca 中核准一次。
 9. **遠端主機（macOS，選用）。** 若要從這台 Mac 控制另一台，並能反向控制，請在兩台都執行：
    - **Rex：** 擁有者在 Rex Settings > Server > Tailscale 登入，兩台使用同一個 Tailscale 帳號，tags 與 control server 留空。保持開啟「Limit access to your Tailscale account」。
-   - **宣告：** 啟用認得這個鍵的世代（generation）之後，把 `config/local.env` 的 `REMOTE_HOSTS` 設為另一台機器的名稱與它的 Rex Remote Address（Rex Settings > Server）。
+   - **宣告：** 啟用能辨識 `REMOTE_HOSTS` 這個設定鍵的世代（generation）之後，在 `config/local.env` 把它設為另一台機器的名稱與它的 Rex Remote Address（Rex Settings > Server）。
    - **加入：** `just remote-hosts` 會把該主機加入 Rex，並印出 Orca 的配對步驟。由擁有者執行 Orca 配對，因為持有存取連結的人能以擁有者的身分執行指令；agent 絕不讀取或複製存取連結。
 
    若要在重新安裝的機器上復原，請重複這些步驟，再撤銷它舊的 Orca 存取權（`orca pair devices --environment local`、`orca pair revoke <id> --environment local`），並從 tailnet 移除它舊的 Rex 裝置。
