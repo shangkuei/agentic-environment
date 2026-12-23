@@ -1,15 +1,23 @@
 import ast
+import contextlib
+import io
+import json
 import os
 from pathlib import Path
+import plistlib
+import re
 import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
 import unittest
 
 SCRIPT = Path(__file__).with_name("review-nix-activation.py")
-# The script runs on import, so load only the pure helper under test.
-namespace = {"os": os, "subprocess": subprocess}
+# The script runs on import, so load only the helpers under test.
+namespace = {"os": os, "plistlib": plistlib, "re": re, "sys": sys, "subprocess": subprocess}
 tree = ast.parse(SCRIPT.read_text())
 helpers = [node for node in tree.body
-           if isinstance(node, ast.FunctionDef) and node.name == "not_installed"]
+           if isinstance(node, ast.FunctionDef) and node.name in ("not_installed", "orca_version", "check_orca_minimum")]
 exec(compile(ast.Module(body=helpers, type_ignores=[]), SCRIPT.name, "exec"), namespace)
 
 
@@ -32,6 +40,11 @@ def stored(statement, key):
     [value] = [value for name, value in zip(entries.keys, entries.values)
                if isinstance(name, ast.Constant) and name.value == key]
     return value
+
+
+def orca_statements(*starts):
+    """The script's own top-level statements that start so, in script order."""
+    return [node for node in tree.body if ast.unparse(node).startswith(starts)]
 
 
 class NotInstalledTests(unittest.TestCase):
@@ -84,6 +97,131 @@ class CallSiteTests(unittest.TestCase):
                    if isinstance(node, ast.Assign) and ast.unparse(node).startswith("lines = [")]
         [line] = [item for item in lines.elts if item.values[0].value.startswith("Homebrew ")]
         self.assertRegex(evaluate(line, {"homebrew_effects": self.effects}), r"casks: zed; formulas: code-cli$")
+
+
+class OrcaVersionTests(unittest.TestCase):
+    """The receipt records the Orca version. Orca updates itself, so a different one is not drift."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def install(self, contents, directory="Applications"):
+        info = self.root / directory / "Orca.app/Contents/Info.plist"
+        info.parent.mkdir(parents=True)
+        info.write_bytes(contents)
+        return info
+
+    def recorded(self):
+        """The receipt's own expression, with / moved to a temporary directory."""
+        names = {"Path": lambda path: self.root / path.lstrip("/"), "home": self.root / "home",
+                 "orca_version": namespace.get("orca_version")}
+        exec(compile(ast.Module(body=orca_statements("installed_orca = "), type_ignores=[]), SCRIPT.name, "exec"), names)
+        return evaluate(stored("report = {", "orcaVersion"), names)
+
+    def verify(self, expected, current):
+        """Run the script's own receipt check; return its exit code and what it wrote to stderr."""
+        [check] = [node for node in tree.body
+                   if isinstance(node, ast.If) and ast.unparse(node.test) == "args.verify_receipt"]
+        receipt = self.root / "review.json"
+        receipt.write_text(json.dumps(expected))
+        names = {"args": SimpleNamespace(verify_receipt=receipt), "json": json, "report": current,
+                 "etc": [], "hm": [], "protected_clear": True, "closure": "/nix/store/system"}
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr), \
+                self.assertRaises(SystemExit) as stop:
+            exec(compile(ast.Module(body=[check], type_ignores=[]), SCRIPT.name, "exec"), names)
+        return stop.exception.code, stderr.getvalue()
+
+    def test_the_receipt_records_the_installed_version(self):
+        self.install(plistlib.dumps({"CFBundleShortVersionString": "1.4.319"}))
+        self.assertEqual(self.recorded(), "1.4.319")
+
+    def test_the_receipt_records_a_version_installed_for_one_user(self):
+        self.install(plistlib.dumps({"CFBundleShortVersionString": "1.4.319"}), "home/Applications")
+        self.assertEqual(self.recorded(), "1.4.319")
+
+    def test_a_missing_orca_is_recorded_as_null(self):
+        self.assertIsNone(self.recorded())
+
+    def test_an_unreadable_version_is_recorded_as_null(self):
+        info = self.install(b"")
+        for contents in [b"not a plist", b"<plist><dict>", b"bplist00", plistlib.dumps([]), plistlib.dumps({}),
+                         # Not text, and json.dumps would fail on it while writing the receipt.
+                         plistlib.dumps({"CFBundleShortVersionString": b"1"})]:
+            with self.subTest(contents=contents):
+                info.write_bytes(contents)
+                self.assertIsNone(self.recorded())
+        info.unlink()
+        info.symlink_to(info)
+        self.assertIsNone(self.recorded())
+
+    def test_activation_accepts_any_or_no_recorded_version(self):
+        [report] = [node.value for node in tree.body
+                    if isinstance(node, ast.Assign) and ast.unparse(node).startswith("report = {")]
+        current = {**{key.value: "same" for key in report.keys}, "gitDirty": False}
+        self.assertIn("orcaVersion", current)
+        before_this_field = {key: value for key, value in current.items() if key != "orcaVersion"}
+        for expected in [{**current, "orcaVersion": "1.4.1"}, {**current, "orcaVersion": None}, before_this_field]:
+            with self.subTest(orca=expected.get("orcaVersion", "absent")):
+                self.assertEqual(self.verify(expected, current), (0, ""))
+        # The same check still refuses a compared value, so acceptance above means something.
+        self.assertEqual(self.verify({**current, "homebrewEffects": "other"}, current),
+                         ("Review drift; do not activate: homebrewEffects", ""))
+
+
+class OrcaMinimumTests(unittest.TestCase):
+    """Runs the script's own lookup and check with a patched version and minimum."""
+
+    def check(self, installed, minimum="1.4.314"):
+        """Return what stopped the script (None when it continues), its stdout and its stderr."""
+        statements = orca_statements("installed_orca = ", "check_orca_minimum(")
+        self.assertEqual(len(statements), 2)
+        names = {"Path": Path, "home": Path("/home"), "ORCA_MINIMUM": minimum,
+                 "orca_version": lambda directories: installed,
+                 "check_orca_minimum": namespace.get("check_orca_minimum")}
+        stdout, stderr, stopped = io.StringIO(), io.StringIO(), None
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            try:
+                exec(compile(ast.Module(body=statements, type_ignores=[]), SCRIPT.name, "exec"), names)
+            except SystemExit as stop:
+                stopped = stop.code
+        return stopped, stdout.getvalue(), stderr.getvalue()
+
+    def test_an_older_orca_blocks_and_says_who_must_update_it(self):
+        stopped, _, _ = self.check("1.4.300")
+        # A text exit code is printed on stderr and exits 1.
+        self.assertIsInstance(stopped, str)
+        self.assertEqual(len(stopped.splitlines()), 1)
+        for part in ["1.4.300", "1.4.314", "update Orca yourself"]:
+            self.assertIn(part, stopped)
+
+    def test_the_minimum_or_newer_passes_silently(self):
+        for installed in ["1.4.314", "1.4.319"]:
+            with self.subTest(installed=installed):
+                self.assertEqual(self.check(installed), (None, "", ""))
+
+    def test_versions_are_ordered_as_numbers(self):
+        self.assertIsNotNone(self.check("1.4.99")[0])
+        self.assertEqual(self.check("1.10.0"), (None, "", ""))
+        self.assertEqual(self.check("2.0", "2.0.0"), (None, "", ""))
+
+    def test_an_unknown_version_reminds_and_continues(self):
+        # On a new Mac activation installs Orca, so a missing app must not block it.
+        for installed in [None, "", "nightly"]:
+            with self.subTest(installed=installed):
+                stopped, stdout, stderr = self.check(installed)
+                self.assertIsNone(stopped)
+                self.assertEqual(stdout, "")  # `just review --json` prints only JSON there.
+                self.assertEqual(len(stderr.splitlines()), 1)
+                self.assertIn("minimum 1.4.314 could not be checked", stderr)
+
+    def test_the_check_runs_at_review_and_at_activation(self):
+        # Activation takes the receipt branch, which exits, so the check has to come before it.
+        [check] = orca_statements("check_orca_minimum(")
+        [receipt_branch] = orca_statements("if args.verify_receipt:")
+        self.assertLess(tree.body.index(check), tree.body.index(receipt_branch))
 
 
 if __name__ == "__main__":
