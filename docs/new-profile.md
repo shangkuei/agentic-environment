@@ -2,7 +2,7 @@
 
 [繁體中文](new-profile.zh.md)
 
-A profile is one `hosts/<name>.nix`: one user on one machine. This page is the runbook for setting one up on a new machine, written so an agent can guide the owner through it. Settings are never shared between profiles; a new profile gets its own copies, which may hold the same values.
+A profile is one `hosts/<name>.nix`: one user on one machine. This page is the runbook for setting one up on a new machine, written so an agent can guide the owner through it. A new profile gets its own host file and personal values, which may match another profile's. Not everything is separate: every macOS profile starts from the desktop defaults in `config/desktop/shared.nix`, and two profiles can name the same existing SMB login in `SMB_LOGINS`.
 
 ## What the agent does and what the owner does
 
