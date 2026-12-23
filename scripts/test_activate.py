@@ -39,7 +39,9 @@ class VerifyTests(unittest.TestCase):
     def test_the_message_is_true_for_every_failure_of_the_review_script(self):
         # The script exits non-zero for a drift, a blocked review and a check that could not run (such
         # as a failed `brew list`), so the message must not name one cause; stderr above it does.
-        def failed(command, **_):
+        def failed(command, **options):
+            self.assertIs(options.get("check"), True)  # without it a failed review would activate
+            self.assertTrue({"stderr", "capture_output"}.isdisjoint(options))  # the reason must stay visible
             raise subprocess.CalledProcessError(1, command)
         with self.assertRaises(SystemExit) as stop:
             activate.verify("air", Path("/r/review.json"), run=failed)
