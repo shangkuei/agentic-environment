@@ -1,5 +1,7 @@
 # Configuration ownership
 
+[繁體中文](configuration-ownership.zh.md)
+
 Who writes each setting on macOS, what owned it before, and how changes reach the machine. Each setting has one owner.
 
 | Area | Before | Owner now | Notes |

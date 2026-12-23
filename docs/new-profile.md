@@ -1,5 +1,7 @@
 # Bootstrapping a new profile
 
+[繁體中文](new-profile.zh.md)
+
 A profile is one `hosts/<name>.nix`: one user on one machine. This page is the runbook for setting one up on a new machine, written so an agent can guide the owner through it. Settings are never shared between profiles; a new profile gets its own copies, which may hold the same values.
 
 ## What the agent does and what the owner does

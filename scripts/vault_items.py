@@ -2,8 +2,8 @@
 
 Profiles never share these items: `git-identity/shangkuei-air` and `git-identity/shangkuei-studio`
 are separate, even when their values are the same. The exception is an existing login that
-SMB_LOGINS names, read by its exact name with `read_named`. Fields are the login username and password plus
-custom fields, by name.
+SMB_LOGINS names, read by its exact name with `read_named`. Fields are the login username and
+password plus custom fields, by name.
 """
 import json
 import subprocess

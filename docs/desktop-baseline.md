@@ -1,5 +1,7 @@
 # Current desktop baseline
 
+[繁體中文](desktop-baseline.zh.md)
+
 On 2026-11-23 the owner selected preservation of current laptop habits. Per-key `defaults read` and `read-type` captured 32 allowlisted keys on macOS 27.2.1: 15 stored values and 17 unset keys. No preference domain was dumped. The original observation is `.runs/20261123T041901Z-desktop-observation/receipt.json`; the context repository owns its versioned evidence copy.
 
 ## What is declared and where
