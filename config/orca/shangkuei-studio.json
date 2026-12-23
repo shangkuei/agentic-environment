@@ -139,7 +139,9 @@
   "diffShowWhitespace": false,
   "diffWordWrap": false,
   "disabledPlugins": [],
-  "disabledTuiAgents": [],
+  "disabledTuiAgents": [
+    "gemini"
+  ],
   "editorAutoSave": false,
   "editorAutoSaveDelayMs": 1000,
   "editorEndOfLine": "auto",
