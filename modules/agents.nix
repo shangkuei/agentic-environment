@@ -29,9 +29,9 @@ let
     "ci-cd-and-automation" "code-review-and-quality" "code-simplification" "constraint-driven-development"
     "constraints" "context-engineering" "debugging-and-error-recovery" "deprecation-and-migration"
     "documentation-and-adrs" "doubt-driven-development" "enforce-rules-with-hooks" "frontend-ui-engineering"
-    "git-workflow-and-versioning" "idea-refine" "incremental-implementation" "interview-me"
+    "git-workflow-and-versioning" "idea-refine" "incremental-implementation" "interview-me" "launch"
     "observability-and-instrumentation" "performance-optimization" "plan" "planning-and-task-breakdown"
-    "pr-review-and-merge-policy" "prepare-pr" "review" "security-and-hardening" "ship" "shipping-and-launch"
+    "pr-review-and-merge-policy" "prepare-pr" "review" "security-and-hardening" "shipping-and-launch"
     "skill-port" "source-driven-development" "spec" "spec-driven-development" "test"
     "test-driven-development" "using-agent-skills"
   ];
