@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Mount the SMB shares listed in config/local.env (SMB_MOUNTS) with the Vaultwarden login `smb/<profile>`.
 
-SMB_MOUNTS holds `//host/share=~/dir` entries separated by spaces. Already mounted directories
+SMB_MOUNTS holds `//host/share=~/dir` entries separated by spaces. SMB_LOGINS optionally names
+another Vaultwarden login for a host, as `host=item name` entries separated by `;`. Already mounted directories
 and unreachable servers are skipped. macOS only. Activation runs it with --activation, where
 every problem is a warning, so a locked vault or an offline NAS never stops a switch.
 """
@@ -39,26 +40,56 @@ def parse_mounts(text, home):
     return mounts
 
 
+def server(share):
+    return share[2:].split("/", 1)[0].lower()
+
+
+def parse_logins(text, mounts):
+    """{host: Vaultwarden item name} from `host=item name; ...`; every host must have a share."""
+    logins = {}
+    for entry in filter(None, (part.strip() for part in text.split(";"))):
+        host, separator, item = (part.strip() for part in entry.partition("="))
+        if not (separator and host and item):
+            raise ValueError(f"SMB_LOGINS: expected host=item name, got {entry!r}")
+        host = host.lower()
+        if host not in {server(share) for share, _ in mounts}:
+            raise ValueError(f"SMB_LOGINS: no share in SMB_MOUNTS is on {host}")
+        if host in logins:
+            raise ValueError(f"SMB_LOGINS: {host} is listed twice")
+        logins[host] = item
+    return logins
+
+
 def url(share, username, password):
     """The mount_smbfs URL, with credentials percent-encoded so `@`, `:` and `/` survive."""
     return f"//{quote(username, safe='')}:{quote(password, safe='')}@{share[2:]}"
 
 
+def redact(text, password):
+    """mount_smbfs repeats the whole URL, password included, in some errors ("File exists")."""
+    for secret in {quote(password, safe=""), password}:
+        text = text.replace(secret, "***")
+    return text
+
+
 def reachable(share, timeout=3):
     """Whether the SMB port answers, so an offline NAS costs seconds, not mount_smbfs's long timeout."""
     try:
-        socket.create_connection((share[2:].split("/", 1)[0], 445), timeout=timeout).close()
+        socket.create_connection((server(share), 445), timeout=timeout).close()
         return True
     except OSError:
         return False
 
 
-def credentials(rbw, profile):
-    fields = local_settings.vault_items.read(rbw, "smb", profile)
+def credentials(rbw, profile, item=None):
+    """(username, password) from the login `item`, by default `smb/<profile>`."""
+    vault = local_settings.vault_items
+    fields = vault.read_named(rbw, item) if item else vault.read(rbw, "smb", profile)
+    name = item or f"smb/{profile}"
     if fields is None:
-        sys.exit(f"No Vaultwarden login `smb/{profile}`, or rbw is locked. Run: rbw unlock")
+        raise LookupError(f"no single Vaultwarden login is named `{name}`")
     if not (fields.get("username") and fields.get("password")):
-        sys.exit(f"The Vaultwarden login `smb/{profile}` needs a username and a password.")
+        raise LookupError(f"the Vaultwarden login `{name}` needs a username and a password")
     return fields["username"], fields["password"]
 
 
@@ -82,6 +113,7 @@ def mount_all(args):
     try:
         values = local_settings.parse_env(args.env.read_text()) if args.env.is_file() else {}
         mounts = parse_mounts(values.get("SMB_MOUNTS", ""), Path.home())
+        logins = parse_logins(values.get("SMB_LOGINS", ""), mounts)
     except ValueError as error:
         sys.exit(f"{args.env}: {error}")
     if not mounts:
@@ -102,9 +134,17 @@ def mount_all(args):
             pending.append((share, directory))
     if not pending:
         return
-    username, password = credentials(args.rbw, args.profile)
+    if not local_settings.vault_items.unlocked(args.rbw):
+        sys.exit("rbw is locked or missing. Run: rbw unlock")
     failed = False
     for share, directory in pending:
+        try:
+            username, password = credentials(args.rbw, args.profile, logins.get(server(share)))
+        except LookupError as error:
+            # Shares on other servers may use another login, so keep going.
+            failed = True
+            print(f"SMB: failed {share}: {error}", file=sys.stderr)
+            continue
         directory.mkdir(parents=True, exist_ok=True)
         result = subprocess.run(["/sbin/mount_smbfs", url(share, username, password), str(directory)],
                                 capture_output=True, text=True)
@@ -112,8 +152,7 @@ def mount_all(args):
             print(f"SMB: mounted {share} at {directory}")
         else:
             failed = True
-            # mount_smbfs errors do not repeat the URL, so the password is not printed.
-            print(f"SMB: failed {share}: {result.stderr.strip()}", file=sys.stderr)
+            print(f"SMB: failed {share}: {redact(result.stderr.strip(), password)}", file=sys.stderr)
     if failed:
         sys.exit("some shares did not mount")
 
