@@ -32,10 +32,11 @@ VAULT_ITEMS = {
     "ssh": {"agent_keys": "SSH_AGENT_KEYS", "github_identity": "SSH_GITHUB_IDENTITY", "hosts": "SSH_HOSTS"},
     "agent-preferences": {"preferences": "AGENT_PREFERENCES"},
 }
-# SMB_MOUNTS is per machine and not secret, so it lives only in local.env (see smb-mount.py).
+# SMB_MOUNTS and REMOTE_HOSTS are per machine and not secret, so they live only in local.env (see
+# smb-mount.py and remote-hosts.py).
 # AGENT_PREFERENCES selects optional agent instructions (see agents-sync.py); it writes nothing here.
 # It comes from the vault item agent-preferences/<profile> when one exists.
-KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS", "AGENT_PREFERENCES"}
+KEYS = {key for fields in VAULT_ITEMS.values() for key in fields.values()} | {"SMB_MOUNTS", "REMOTE_HOSTS", "AGENT_PREFERENCES"}
 # Values that may span lines; local.env stores them on one line with newlines written as \n.
 MULTILINE_KEYS = {"SSH_HOSTS"}
 DEFAULT_ALLOWED_SIGNERS = "~/.ssh/allowed_signers"
