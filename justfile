@@ -71,6 +71,14 @@ yubikey-keys:
 mount:
     python3 -B scripts/smb-mount.py
 
+# Check that Rex and Orca know the machines in REMOTE_HOSTS in config/local.env.
+check-remote-hosts:
+    python3 -B scripts/remote-hosts.py check
+
+# Add missing REMOTE_HOSTS machines to Rex and show how to pair the ones missing in Orca.
+remote-hosts:
+    python3 -B scripts/remote-hosts.py add
+
 # Review Orca preference differences: import Orca's value, or keep the repo's and set it in Orca.
 orca-review:
     python3 -B scripts/orca-settings.py review

@@ -34,7 +34,13 @@ Never read, print or commit a secret value. Emails, tokens and key file names th
 6. **YubiKey.** `just yubikey-keys` downloads resident SSH keys into `~/.ssh`; the owner touches the key.
 7. **Agent local files.** If another host's `config/agents/local/` should be reused: `just agents-restore <old-host>` (`--force` replaces changed files and keeps `*.before-restore`). Back up the new host later with `just agents-backup <name>`.
 8. **Orca (macOS).** Start Orca once. Either copy another profile's snapshot to `config/orca/<name>.json` and settle each difference with `just orca-review`, or take a fresh one with `just orca-snapshot`. Commit it. A task-workspace project such as Agentic-Workflow sets `scripts.setup: orca-workspace-setup` in its `orca.yaml`; approve it once in Orca.
-9. **New shells.** Restart Orca and open new terminals so `AGENTIC_ENVIRONMENT_PROFILE=<name>` is set; until then pass the profile explicitly.
+9. **Remote hosts (macOS, optional).** To control another Mac from this one, and the reverse, do this on both:
+   - **Rex:** the owner signs in under Rex Settings > Server > Tailscale, with the same Tailscale account on both, tags and control server left empty. Keep "Limit access to your Tailscale account" on.
+   - **Declare:** after activating a generation that knows the key, set `REMOTE_HOSTS` in `config/local.env` to the other machine's name and its Rex Remote Address (Rex Settings > Server).
+   - **Add:** `just remote-hosts` adds the host to Rex and prints the Orca pairing steps. The owner pairs Orca, because an access link lets its holder run commands as the owner; an agent never reads or copies one.
+
+   To recover on a reinstalled machine, repeat these steps, then revoke its old Orca access (`orca pair devices --environment local`, `orca pair revoke <id> --environment local`) and remove its old Rex device from the tailnet.
+10. **New shells.** Restart Orca and open new terminals so `AGENTIC_ENVIRONMENT_PROFILE=<name>` is set; until then pass the profile explicitly.
 
 ## Checks
 
@@ -45,6 +51,7 @@ just check-agents      # agent files match their sources
 just check-orca        # Orca matches config/orca/<name>.json (macOS)
 just check-desktop     # declared desktop preferences
 just mount             # SMB shares, if any
+just check-remote-hosts  # Rex and Orca know the other machines, if any
 ```
 
 Linux profiles get the shell, editors, Git, SSH and personal values only; agent files, Orca, SMB and desktop preferences are macOS-only.
