@@ -1,17 +1,19 @@
 # Current desktop baseline
 
+[繁體中文](desktop-baseline.zh.md)
+
 On 2026-11-23 the owner selected preservation of current laptop habits. Per-key `defaults read` and `read-type` captured 32 allowlisted keys on macOS 27.2.1: 15 stored values and 17 unset keys. No preference domain was dumped. The original observation is `.runs/20261123T041901Z-desktop-observation/receipt.json`; the context repository owns its versioned evidence copy.
 
 ## What is declared and where
 
 | Scope / owner | Source | Declared values |
 | --- | --- | --- |
-| Intended shared baseline / nix-darwin | `config/desktop/shared.nix` | Dock recent-app section disabled; icon size plist real `43.0`; Finder column view `clmv` |
+| Shared baseline / nix-darwin | `config/desktop/shared.nix` | Dock recent-app section disabled; icon size plist real `43.0`; Finder column view `clmv` |
 | Laptop trackpad overrides / nix-darwin | `hosts/shangkuei-air.nix` | Built-in domain: Clicking integer 0, Dragging integer 0, right click true, three-finger drag false, three-finger tap integer 0, first/second click thresholds integer 1 |
 | Laptop Bluetooth trackpad preferences / nix-darwin | `hosts/shangkuei-air.nix` | Same observed first five values; thresholds were unset and are excluded |
 | Inherited preferences / macOS | No new declaration | All six observed keyboard/global keys, other unset Dock/Finder keys and the two Bluetooth thresholds |
 
-Shared values are intended for the later reproduction profile; Mac Studio hardware/OS/access and actual deployment remain UNRUN. The laptop-only trackpad map does not flow into the Studio profile. `flake.nix` computes one recursive shared/host composition and exposes it as `desktopDefaults.<profile>`; the system module and executable check use the same result.
+The Mac Studio profile `shangkuei-studio` also uses the shared values. Its username, home and architecture were observed on that machine on 2026-12-22, and it has been in use there since that day; full reproduction on a fresh machine has not been done. The laptop-only trackpad map does not flow into the Studio profile. `flake.nix` computes one recursive shared/host composition and exposes it as `desktopDefaults.<profile>`; the system module and executable check use the same result.
 
 The pinned native `dock.tilesize` option accepts an integer, while the observed value is a plist real. Native trackpad options also write both trackpad domains and would coerce Clicking/Dragging integers to booleans or write missing Bluetooth thresholds. The supported `CustomUserPreferences` option therefore preserves those exact types/domains. Native options are used where their route/type match. No absent value is inferred from a documented OS default.
 

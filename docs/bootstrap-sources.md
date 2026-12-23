@@ -1,5 +1,7 @@
 # Bootstrap sources and verification
 
+[繁體中文](bootstrap-sources.zh.md)
+
 Checked 2026-11-18. Exact source revisions and binary checksums live in `tools/versions.json` and `flake.nix`.
 
 - [nix-darwin prerequisites and flake setup](https://github.com/nix-darwin/nix-darwin): requires a multi-user Nix implementation and supports flake-based system definitions. The initial release family is 26.05, pinned to a resolved commit.

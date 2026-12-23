@@ -1,5 +1,7 @@
 # Bootstrapping a new profile
 
+[繁體中文](new-profile.zh.md)
+
 A profile is one `hosts/<name>.nix`: one user on one machine. This page is the runbook for setting one up on a new machine, written so an agent can guide the owner through it. Settings are never shared between profiles; a new profile gets its own copies, which may hold the same values.
 
 ## What the agent does and what the owner does
@@ -23,7 +25,7 @@ Never read, print or commit a secret value. Emails, tokens and key file names th
 
    Git must track the file before Nix sees it: commit it.
 4. **Bootstrap.** The owner runs `scripts/bootstrap-macos.sh <name>` in their own terminal (Linux: `scripts/bootstrap-linux.sh <name>`). It installs pinned Homebrew and Nix, builds, reviews, and activates with the owner's `sudo`. The agent can run `just build <name>` and `just review <name>` beforehand to catch errors.
-5. **Personal values.** Either create Vaultwarden items for the profile, or fill the ignored `config/local.env` from `config/local.env.example` (`just local-settings --ask` prompts for each value, including `AGENT_PREFERENCES`, the optional agent preferences for this machine). Items, all named `<item>/<name>`:
+5. **Personal values.** Either create Vaultwarden items for the profile, or fill the ignored `config/local.env` from `config/local.env.example` (`just local-settings --ask` prompts for each value, including `AGENT_PREFERENCES`, the optional agent preferences for this machine). Items, all named `<item>/<name>` except the existing logins that `SMB_LOGINS` can name:
    - `git-identity/<name>`: login username is the Git email; fields `name`, `signing_key`, `allowed_signers`.
    - `ssh/<name>`: fields `agent_keys`, `github_identity`, and optionally `hosts` (extra `Host` blocks in ssh_config syntax, appended to `~/.ssh/config.local`).
    - `zed/<name>`: fields `github_token`, `context7_api_key`.
