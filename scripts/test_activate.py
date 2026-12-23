@@ -36,6 +36,18 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("just build air && just review air && just activate air", message)
         self.assertIsNone(stop.exception.__cause__)
 
+    def test_the_message_is_true_for_every_failure_of_the_review_script(self):
+        # The script exits non-zero for a drift, a blocked review and a check that could not run (such
+        # as a failed `brew list`), so the message must not name one cause; stderr above it does.
+        def failed(command, **_):
+            raise subprocess.CalledProcessError(1, command)
+        with self.assertRaises(SystemExit) as stop:
+            activate.verify("air", Path("/r/review.json"), run=failed)
+        message = str(stop.exception.code)
+        self.assertNotIn("out of date", message)
+        self.assertNotIn("changed since", message)
+        self.assertIn("above", message)
+
     def test_matching_receipt_passes(self):
         activate.verify("air", Path("/r/review.json"), run=lambda command, **_: None)
 
