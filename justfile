@@ -67,7 +67,7 @@ agents-restore host *args:
 yubikey-keys:
     scripts/yubikey-keys.sh
 
-# Mount SMB_MOUNTS from config/local.env with the Vaultwarden login smb (rbw unlocked).
+# Mount SMB_MOUNTS from config/local.env with the Vaultwarden logins (rbw unlocked).
 mount:
     python3 -B scripts/smb-mount.py
 

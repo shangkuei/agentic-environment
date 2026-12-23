@@ -25,6 +25,17 @@ def _get(rbw, name):
     return fields(json.loads(result.stdout)) if result.returncode == 0 else None
 
 
+def read_named(rbw, name):
+    """Fields of the item called exactly `name`; None when it is missing or ambiguous.
+
+    rbw also accepts a partial name, which could hand one server's password to another."""
+    result = subprocess.run([rbw, "get", "--raw", name], capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    entry = json.loads(result.stdout)
+    return fields(entry) if entry.get("name") == name else None
+
+
 def read(rbw, item, profile):
     """Fields of `item/<profile>`; None when locked, without a profile, or when the item is missing."""
     if not profile or not unlocked(rbw):

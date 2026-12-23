@@ -28,7 +28,7 @@ Never read, print or commit a secret value. Emails, tokens and key file names th
    - `ssh/<name>`: fields `agent_keys`, `github_identity`, and optionally `hosts` (extra `Host` blocks in ssh_config syntax, appended to `~/.ssh/config.local`).
    - `zed/<name>`: fields `github_token`, `context7_api_key`.
    - `agent-preferences/<name>`: field `preferences`, the optional agent preferences (e.g. `traditional-chinese ask-tool squash-merge`).
-   - `smb/<name>`: login with the SMB user and password; shares go in `SMB_MOUNTS` in `config/local.env`.
+   - `smb/<name>`: login with the SMB user and password; shares go in `SMB_MOUNTS` in `config/local.env`. When servers have different passwords, name each one's login in `SMB_LOGINS` there instead.
 
    To reuse another profile's values, give the owner `bw get item <item>/<old>` → edit name → `bw create item` commands to run themselves. Then `just local-settings` writes the Git identity and SSH files.
 6. **YubiKey.** `just yubikey-keys` downloads resident SSH keys into `~/.ssh`; the owner touches the key.

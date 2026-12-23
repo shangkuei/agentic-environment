@@ -52,6 +52,14 @@ class VaultItemsTests(unittest.TestCase):
         rbw = self.rbw({"smb/air": entry("ann", "secret", note="")})
         self.assertEqual(vault_items.read(rbw, "smb", "air"), {"username": "ann", "password": "secret"})
 
+    def test_a_named_item_must_match_exactly(self):
+        # rbw resolves a partial name to the only entry containing it; that is another login.
+        rbw = self.rbw({"My NAS": {"name": "My NAS", **entry("ann", "n")},
+                        "NAS": {"name": "My NAS", **entry("ann", "n")}})
+        self.assertEqual(vault_items.read_named(rbw, "My NAS"), {"username": "ann", "password": "n"})
+        self.assertIsNone(vault_items.read_named(rbw, "NAS"))
+        self.assertIsNone(vault_items.read_named(rbw, "gone"))
+
     def test_a_locked_vault_reads_as_none(self):
         self.assertIsNone(vault_items.read(self.rbw({"_unlocked": False, "zed/air": entry(token="t")}), "zed", "air"))
 
