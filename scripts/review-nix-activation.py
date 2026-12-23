@@ -60,8 +60,8 @@ def not_installed(brew, kind, selected, run=subprocess.run):
     installed = set(completed.stdout.split())
     return [name for name in selected if name not in installed]
 def orca_version(directories):
-    """The installed Orca version, or None when there is none to read. This is only a record in the
-    receipt, so a damaged or half-updated app must not stop the review, whatever plistlib raises."""
+    """The installed Orca version, or None when there is none to read. A damaged or
+    half-updated app reads as None, whatever plistlib raises, and must not stop the review."""
     for directory in directories:
         info = directory / "Orca.app/Contents/Info.plist"
         try:
@@ -71,6 +71,18 @@ def orca_version(directories):
         except Exception:
             return None
     return None
+def check_orca_minimum(installed, minimum):
+    """Stop when the installed Orca is older than the minimum. An unknown version only prints a
+    reminder, because on a new Mac activation is what installs Orca."""
+    def parts(version):  # The same ordering as version() in check-updates.py.
+        match = re.search(r"\b(?:v)?(\d+(?:\.\d+)+)\b", version or "")
+        return tuple(int(part) for part in re.sub(r"(?:\.0)+$", "", match[1]).split(".")) if match else None
+    current = parts(installed)
+    if current is None:
+        print(f"Reminder: the installed Orca version is unknown, so the minimum {minimum} could not be checked.", file=sys.stderr)
+    elif current < parts(minimum):
+        raise SystemExit(f"Orca {installed} is older than the minimum {minimum}; do not activate. "
+                         "Activation does not upgrade Orca: update Orca yourself, then try again.")
 def nonempty(value):
     if isinstance(value, dict):
         return {key: current for key, item in value.items() if (current := nonempty(item)) not in [None, {}, []]}
@@ -119,9 +131,13 @@ SELECTED_CASKS = ["antigravity-cli", "claude", "claude-code@latest", "codex", "r
                   "bitwarden", "discord", "google-chrome", "notion", "docker-desktop",
                   "font-fira-code-nerd-font", "font-jetbrains-mono-nerd-font", "font-meslo-lg-nerd-font",
                   "vlc", "yubico-authenticator"]
+# The oldest Orca this configuration may be activated with.
+ORCA_MINIMUM = "1.4.314"
 SELECTED_BREWFILE = sorted([f'tap "{name}"' for name in SELECTED_TAPS] +
                            [f'brew "{name}", trusted: true' for name in SELECTED_BREWS] +
                            [f'cask "{name}", trusted: true' for name in SELECTED_CASKS])
+installed_orca = orca_version([Path("/Applications"), home / "Applications"])
+check_orca_minimum(installed_orca, ORCA_MINIMUM)
 step(4, "Checking Homebrew taps, formulas and casks against the allowlist")
 homebrew = evaluate(".config.homebrew", 'h: { inherit (h) enable brews casks taps masApps caskArgs onActivation; }')
 homebrew_effects = {"configuration": homebrew}
@@ -230,7 +246,7 @@ report = {"timeUtc": now.isoformat(), "profile": args.profile, "nixEnvExecutable
           "gitRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "gitDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
           "desktopPreferenceChecks": desktop["declaredChecks"], "desktopPreferenceCommands": desktop_commands, "desktopRestartCommands": desktop_restarts, "unmanagedDesktopObservations": desktop["unmanagedObservations"], "activeSystemContext": active_context, "configuration": {**config, "desktopDefaults": nonempty(config["desktopDefaults"])}, "homeManagerTargets": hm, "etcTargets": etc, "launchDaemons": launchd, "homebrewEffects": homebrew_effects,
           # Kept out of `compared` below: Orca updates itself, so a different version is not drift.
-          "orcaVersion": orca_version([Path("/Applications"), home / "Applications"]),
+          "orcaVersion": installed_orca,
           "sshHostKeyMetadata": ssh_keys, "preservedPaths": preserved, "protectedPathTakeoverAbsent": protected_clear, "specialDestinations": special, "precheckFlags": read_flags,
           "desktopDefaultsWriteCommands": re.findall(r"^.*\bdefaults (?:write|delete)\b.*$", activate, re.M),
           "activationSha256": hashlib.sha256((closure / "activate").read_bytes()).hexdigest(), "preCheckLinuxBuilderRemoval": "rm -rf /var/lib/linux-builder" in activate.split('if [[ "${checkActivation:-0}"')[0],
