@@ -50,6 +50,15 @@ def metadata(path, hash_contents=True):
             value["size"] = info.st_size
             value["mtimeNs"] = info.st_mtime_ns
     return value
+def not_installed(brew, kind, selected, run=subprocess.run):
+    """Selected casks or formulas brew does not list as installed. Compares full names, because
+    `brew list --versions` with a tap-qualified cask prints nothing even when it is installed."""
+    completed = run([str(brew), "list", kind, "--full-name"], env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
+                    text=True, capture_output=True, timeout=30)
+    if completed.returncode:
+        raise SystemExit(f"brew list {kind} --full-name failed; cannot tell what is installed: {completed.stderr.strip()}")
+    installed = set(completed.stdout.split())
+    return [name for name in selected if name not in installed]
 def nonempty(value):
     if isinstance(value, dict):
         return {key: current for key, item in value.items() if (current := nonempty(item)) not in [None, {}, []]}
@@ -126,21 +135,17 @@ if homebrew["enable"]:
     if sorted(entries) != SELECTED_BREWFILE:
         raise SystemExit("Generated Brewfile exceeds the selected cask policy")
     brew = Path("/opt/homebrew/bin/brew")
+    # Version record only: brew exits 1 here when any selected cask is missing or comes from a tap.
     installed = subprocess.run([str(brew), "list", "--cask", "--versions", *SELECTED_CASKS],
                                env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
                                text=True, capture_output=True, timeout=30)
-    present = {line.split()[0] for line in installed.stdout.splitlines() if line.strip()}
-    formulas = subprocess.run([str(brew), "list", "--formula", "--versions", *SELECTED_BREWS],
-                              env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"},
-                              text=True, capture_output=True, timeout=30)
-    present_brews = {line.split()[0] for line in formulas.stdout.splitlines() if line.strip()}
     homebrew_effects.update({"activationText": brew_text,
                             "activationSha256": hashlib.sha256(brew_text.encode()).hexdigest(),
                             "brewfile": str(brewfile), "brewfileContents": contents,
                             "brewfileSha256": hashlib.sha256(brewfile.read_bytes()).hexdigest(),
                             "installedCasks": installed.stdout.strip(),
-                            "casksToInstall": [name for name in SELECTED_CASKS if name.split("/")[-1] not in present],
-                            "brewsToInstall": [name for name in SELECTED_BREWS if name not in present_brews],
+                            "casksToInstall": not_installed(brew, "--cask", SELECTED_CASKS),
+                            "brewsToInstall": not_installed(brew, "--formula", SELECTED_BREWS),
                             "brewExecutable": metadata(brew),
                             "codexExecutable": metadata("/opt/homebrew/bin/codex")})
 # Verify plist payload types and exact keys, not just command text. The generated
