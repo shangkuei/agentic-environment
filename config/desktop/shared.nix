@@ -1,5 +1,6 @@
 # User selected the laptop's observed habits on 2026-11-23.
-# Intended shared preferences; actual Mac Studio reproduction remains unrun.
+# Shared by every macOS profile. shangkuei-studio has been in use on the Mac Studio since
+# 2026-12-22; full reproduction on a fresh machine has not been done.
 {
   dock.show-recents = false;
   finder.FXPreferredViewStyle = "clmv";
