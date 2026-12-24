@@ -31,7 +31,7 @@ let
     "documentation-and-adrs" "doubt-driven-development" "enforce-rules-with-hooks" "frontend-ui-engineering"
     "git-workflow-and-versioning" "idea-refine" "incremental-implementation" "interview-me" "launch"
     "observability-and-instrumentation" "performance-optimization" "plan" "planning-and-task-breakdown"
-    "pr-review-and-merge-policy" "prepare-pr" "review" "security-and-hardening" "shipping-and-launch"
+    "pr-review-and-merge-policy" "prepare-pr" "review" "security-and-hardening" "setup-auto-merge" "shipping-and-launch"
     "skill-port" "source-driven-development" "spec" "spec-driven-development" "test"
     "test-driven-development" "using-agent-skills"
   ];
