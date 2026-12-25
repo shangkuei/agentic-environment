@@ -1,4 +1,4 @@
-<!-- source-sha256: 99a3caff1bbbe533603d5820b94c01a8977bde4c387f359df427c301453f1870 -->
+<!-- source-sha256: 8e12ee08c73842d278cbb1be424e3100a3c4e9d7efee6de16c3078f00e2475b7 -->
 
 # 設定權責
 
@@ -14,6 +14,7 @@
 | 規劃 CLI 的使用者指令 | —（服務授權在 macOS 的登入鑰匙圈） | 環境初始安裝的符號連結，日後交給 Home Manager | `scripts/install-planning-cli.sh <source-checkout>` 只在連結不存在或目標相同時建立連結；經驗證的 Nix 套件接手管理時，須明確退役這個連結；憑證留在 CLI／鑰匙圈 |
 | Agent CLI 與 App | 手動以 Homebrew 安裝；Orca 來自它自己的安裝程式；保留使用者的登入狀態 | nix-darwin 宣告 cask `codex`、`claude`、`claude-code@latest`（latest 頻道，不是 stable 的 `claude-code`）、`antigravity-cli`、`rex-app` 與 `stablyai/orca/orca`（來自 `stablyai/orca` tap），啟用時不升級、不清理 | 憑證不會複製到 Nix。Rex（Superlogical）是 Orca 專案以外工作用的終端機；它用 `rex skill setup` 安裝自己的 agent skill 與 hook。Orca 與 Rex 會在兩次啟用之間自行更新。務必使用 Orca 的完整 cask 名稱：單獨的 `orca` cask 是無關的 Plotly 工具。手動安裝的 `/Applications/Orca.app` 必須在啟用前以 `brew install --cask --adopt stablyai/orca/orca` 接管一次，否則安裝會失敗 |
 | Agent 指示、設定、hook、skill | 各 App 自己的檔案 | [`config/agents/`](../config/agents/README.zh.md)，各主機的設定與 hook 放在被 Git 忽略的 `config/agents/local/`；由 Home Manager 建立連結與受保護的複本 | 2026-12-21 啟用。有變更的檔案只依 `just agents-review` 的決定寫入 |
+| Codex 系統預設值（`/etc/codex/config.toml`） | — | nix-darwin（`modules/darwin.nix`） | 只設定 `suppress_unstable_features_warning = true`，為這台 Mac 上的每個 Codex home 隱藏開發中功能的警告。`~/.codex/config.toml` 仍由 Codex 管理，並會覆蓋這個檔案的值 |
 | 選定的桌面／系統偏好 | macOS，手動設定；擁有者於 2026-11-23 保留目前的習慣 | nix-darwin 恰好管理 15 個已儲存的鍵 | 共用的 Dock／Finder 來源，加上筆電專屬的確切觸控板 domain；17 個未設定的鍵仍歸作業系統管理。見[桌面基線](desktop-baseline.zh.md) |
 | 命令列套件與其他 Homebrew 項目 | chezmoi 的 macOS Brewfile bootstrap（已退役） | `modules/packages.nix`（Home Manager）包含 CLI 工具：穩定的工具，加上可由專案 devShell 覆蓋的版本敏感預設值。nix-darwin 宣告其餘的 formula（供 FIDO 金鑰與共用 agent 使用的 `openssh`，以及 `code-cli`），以及 App 與字型的 cask | 啟用時絕不升級或清理 Homebrew；審閱防護以允許清單核對每個 tap、formula 與 cask。被 Nix 取代的 Brew 版本會在 switch 之後解除安裝 |
 | Git 與 delta | chezmoi 的 `~/.gitconfig` 與它下載的 delta 主題 | `modules/git.nix` 把共用的 Git 行為、以 HTTPS fetch（私有 repository 使用 gh 登入）並以 SSH push 的設定，以及 delta 寫入 `~/.config/git/config`，主題來自套件化的 delta 發布版本。啟用時若 rbw 已解鎖，從 Vaultwarden 項目 `git-identity/<profile>` 把身分產生到 `~/.config/git/identity`，否則從被 Git 忽略的 `config/local.env` 產生；`just local-settings` 可重新執行 | 身分絕不進入這個公開 repository 或 Nix store。Commit 預設不簽署；個別 repository 可用 `git config commit.gpgsign true` 自行啟用，並使用已設定的簽署金鑰。`~/.gitconfig` 仍是一般的使用者可寫檔案，供 `git config --global` 使用；Linux 的 chezmoi 仍產生完整檔案 |
